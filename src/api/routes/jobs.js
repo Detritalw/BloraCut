@@ -1,0 +1,27 @@
+export function registerJobReadRoutes({ projects, jobRunner, sendJson, sendError }) {
+  return async (request, response, url) => {
+    if (request.method === 'GET' && url.pathname === '/api/jobs') return sendJson(response, 200, { jobs: projects.listJobs(url.searchParams.get('projectId') ?? undefined) });
+    const jobMatch = url.pathname.match(/^\/api\/jobs\/([^/]+)(?:\/(cancel|events))?$/);
+    if (jobMatch && request.method === 'GET' && !jobMatch[2]) {
+      const job = projects.getJob(decodeURIComponent(jobMatch[1]));
+      return job ? sendJson(response, 200, { job }) : sendError(response, 404, 'JOB_NOT_FOUND', '未找到该任务。');
+    }
+    if (jobMatch && request.method === 'POST' && jobMatch[2] === 'cancel') {
+      const jobId = decodeURIComponent(jobMatch[1]);
+      const job = await projects.cancelJob(jobId);
+      if (job?.status === 'cancelled') jobRunner.cancel(jobId);
+      return job ? sendJson(response, 200, { job }) : sendError(response, 404, 'JOB_NOT_FOUND', '未找到该任务。');
+    }
+    if (jobMatch && request.method === 'GET' && jobMatch[2] === 'events') {
+      const jobId = decodeURIComponent(jobMatch[1]);
+      const afterSequence = Number(request.headers['last-event-id'] ?? url.searchParams.get('after') ?? 0);
+      if (!Number.isSafeInteger(afterSequence) || afterSequence < 0) return sendError(response, 400, 'INVALID_EVENT_SEQUENCE', 'Last-Event-ID 必须为非负整数。');
+      const events = projects.getJobEvents(jobId, afterSequence);
+      if (!events) return sendError(response, 404, 'JOB_NOT_FOUND', '未找到该任务。');
+      response.writeHead(200, { 'content-type': 'text/event-stream; charset=utf-8', 'cache-control': 'no-cache, no-transform', 'x-content-type-options': 'nosniff' });
+      for (const event of events) response.write(`id: ${event.sequence}\nevent: ${event.type}\ndata: ${JSON.stringify(event.job)}\n\n`);
+      return response.end();
+    }
+    return false;
+  };
+}
