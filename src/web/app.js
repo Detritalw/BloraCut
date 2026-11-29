@@ -9,10 +9,11 @@ import { mountAssetsPanel } from './features/assets.js';
 import { mountTimelinePanel } from './features/timeline.js';
 import { mountPreviewPanel } from './features/preview.js';
 import { mountAnalysisReviewPanel } from './features/analysis-review.js';
+import { mountExportPanel } from './features/export.js';
 import { mountLayout } from './features/layout.js';
 
 const api = createApi();
-const { setPreference, getPreference } = createPreferences();
+const { setPreference, getPreference, resetPreferences } = createPreferences();
 const timelineVideo = $('#timelineVideo');
 const bgmAudio = $('#bgmAudio');
 
@@ -24,11 +25,11 @@ timelineVideo.addEventListener('pause', () => bgmPreview.pause());
 timelineVideo.addEventListener('play', () => bgmPreview.resume());
 timelineVideo.addEventListener('seeked', () => bgmPreview.seek());
 
-let assetsPanel; let timelinePanel; let previewPanel; let reviewPanel;
+let assetsPanel; let timelinePanel; let previewPanel; let reviewPanel; let exportPanel;
 
 const projectState = createProjectState({
   onError: report,
-  onLoaded: () => { assetsPanel?.renderAssets(); timelinePanel?.renderTimeline(); },
+  onLoaded: () => { assetsPanel?.renderAssets(); timelinePanel?.renderTimeline(); exportPanel?.renderTracks(); },
 });
 const { getProject, setProject, requireProject, mutateProject } = projectState;
 
@@ -65,6 +66,7 @@ async function loadProject(id) {
     $('#redo').disabled = !project.redoStack.length;
     assetsPanel.renderAssets();
     timelinePanel.renderTimeline();
+    exportPanel.renderTracks();
     $('#errorMessage').textContent = '';
   } catch (error) { report(error); }
 }
@@ -74,7 +76,8 @@ previewPanel = mountPreviewPanel(shared);
 assetsPanel = mountAssetsPanel({ ...shared, previewAsset: previewPanel.previewAsset, resetPreview: previewPanel.resetPreview });
 timelinePanel = mountTimelinePanel(shared);
 reviewPanel = mountAnalysisReviewPanel(shared);
-mountLayout({ setPreference, getPreference });
+exportPanel = mountExportPanel(shared);
+mountLayout({ setPreference, getPreference, resetPreferences });
 
 try {
   await loadProjects();

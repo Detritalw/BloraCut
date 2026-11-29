@@ -63,7 +63,7 @@ test('server serves the split web assets with correct content types and blocks t
     const index = await fetch(`${base}/`);
     assert.equal(index.status, 200);
     assert.match(index.headers.get('content-type'), /text\/html/);
-    for (const [asset, type] of [['/app.js', 'text/javascript'], ['/styles.css', 'text/css'], ['/preview-controller.js', 'text/javascript'], ['/lib/dom.js', 'text/javascript'], ['/lib/api.js', 'text/javascript'], ['/lib/project-state.js', 'text/javascript'], ['/features/assets.js', 'text/javascript'], ['/features/timeline.js', 'text/javascript'], ['/features/preview.js', 'text/javascript'], ['/features/analysis-review.js', 'text/javascript'], ['/features/layout.js', 'text/javascript']]) {
+    for (const [asset, type] of [['/app.js', 'text/javascript'], ['/styles.css', 'text/css'], ['/preview-controller.js', 'text/javascript'], ['/lib/dom.js', 'text/javascript'], ['/lib/api.js', 'text/javascript'], ['/lib/project-state.js', 'text/javascript'], ['/features/assets.js', 'text/javascript'], ['/features/timeline.js', 'text/javascript'], ['/features/preview.js', 'text/javascript'], ['/features/analysis-review.js', 'text/javascript'], ['/features/export.js', 'text/javascript'], ['/features/layout.js', 'text/javascript']]) {
       const response = await fetch(`${base}${asset}`);
       assert.equal(response.status, 200, asset);
       assert.match(response.headers.get('content-type'), new RegExp(type), asset);

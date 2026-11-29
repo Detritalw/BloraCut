@@ -34,7 +34,14 @@ Analyze Job 若结果完整且建议 actionable，会与 Job result 在同一 pr
 ## 2026-11-29 工程修复记录（不改变待裁决状态）
 
 - POST /api/jobs 的 validation/idempotency/调度从 `api/app.js` 迁入 `application/job-workflow.js`（错误码/status/检查顺序保持一致，新增 `test/job-workflow.test.js`）。
-- Web 前端按 module-map 拆分完成：`index.html` 仅剩 document shell；样式在 `styles.css`；composition 在 `web/app.js`；共享 state/API/preferences 在 `web/lib/`；五个 feature panel 在 `web/features/`，通过注入 callbacks 操作唯一 project state。服务端静态路由带路径白名单 + webRoot 前缀校验，越界/未知模块返回 404。
+- Web 前端按 module-map 拆分完成：`index.html` 仅剩 document shell；样式在 `styles.css`；composition 在 `web/app.js`；共享 state/API/preferences 在 `web/lib/`；五个 feature panel 在 `web/features/`（新增导出面板后为六个），通过注入 callbacks 操作唯一 project state。服务端静态路由带路径白名单 + webRoot 前缀校验，越界/未知模块返回 404。
 - 修复两个真实缺陷：(1) `core/media.js` 上传中途失败（如超限）时 write stream 未先 destroy/close 即 rm，可能把部分写入的文件残留在媒体目录；现先 destroy、等 close 再删除。(2) 预览占位层/画布溢出会遮挡 transport 按钮点击（E2E 发现）；placeholder 设 pointer-events:none，canvas 加 overflow:hidden。
 - 测试基建：`test/helpers/ffmpeg.js` 统一尊重 FFMPEG_PATH/FFPROBE_PATH，ffmpeg 缺失时相关用例显式 skip 并给出可执行提示（此前报 "Unable to create fixture: undefined"）；health/log 测试改为与实际依赖可用性一致断言。`npm run check` 改为 scripts/check.js 自动发现全部模块。
 - 本机 ffmpeg/ffprobe 曾整体缺失（与 2026-11-26 核验记录不符，环境已变化）；现以 `.tools/`（gitignored）本地二进制 + FFMPEG_PATH/FFPROBE_PATH 恢复全量 68 项单测通过。`.tools` 内二进制来源为 npm @ffmpeg-installer/@ffprobe-installer darwin-x64 包（evermeet tessus 构建，GPL），仅本机开发用，不随产品分发；正式分发许可仍属 P0 第 7 项待裁决。
+
+## 2026-11-29 P3/里程碑 B 工作台导出面板（不改变待裁决状态）
+
+- 新增 `web/features/export.js` 与顶栏“导出”入口（`<dialog>`）：选择当前 revision 的单一视频轨，经既有 `POST /api/jobs`（kind: render，带 revision/trackId 与 Idempotency-Key）提交，SSE 进度 + 轮询兜底，支持取消、失败原因显示；完成后在浏览器播放并下载 `GET /api/jobs/:jobId/result` 产物。
+- 边界仍是 PoC 子集：单视频轨、连续无空隙、1×、无效果、H.264/AAC MP4；不作为正式导出管线，也不改变第 8 项 renderer/codec 待裁决。产物留存/TTL、多轨、进度持久化与授权真实素材音画同步验收仍未做。
+- 同时补齐布局可发现性：顶栏“重置布局”清除本机尺寸偏好并恢复默认/折叠状态；“素材/Agent”窄屏标签按钮输出 `aria-expanded`，Escape 关闭抽屉。
+- 浏览器核验（playwright-core + 本机 Chrome，1440×900 与 390×780）：导出成功产物可播放（160×90、约 2–3s）并可下载；取消后回到可重试状态；无视频轨时导出按钮禁用；窄屏无整页横向溢出、导出弹窗不越界。该流程已并入 `npm run test:e2e`。

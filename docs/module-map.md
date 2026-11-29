@@ -38,8 +38,8 @@ src/web/app.js (browser composition) → web/lib/* → web/features/*
 | Analyzer | `src/core/analyzer.js`, `group-prototypes.js` | 有界RGB sample与确定性建议算法 | 算法 owner；指标单位与Effect contract尚未冻结 |
 | Renderer | `src/core/renderer.js` | 当前受限 synthetic FFmpeg PoC | 独立 owner；只有评审支持能力才可扩序列语义 |
 | Backup | `src/core/backup.js`, `src/cli/backup.js` | 非覆盖本机bundle/manifest/verify | 独立 owner；bundle format与恢复流程变更要review |
-| Web composition/state | `src/web/app.js`, `web/lib/{dom,api,project-state}.js` | 一个 browser current-project state（createProjectState）、JSON API client、preferences、panel mount；index.html 只是 document shell | 单一 frontend integrator拥有共享 project state |
-| Web features | `web/features/assets.js`, `timeline.js`, `analysis-review.js`, `preview.js`, `layout.js` | 单 panel UI/state 与明确 callbacks（已落地；features 不得互相 import，preview-only 状态只在 preview panel 内） | panel owners不编辑 composition root，先约定mount interface |
+| Web composition/state | `src/web/app.js`, `web/lib/{dom,api,project-state}.js` | 一个 browser current-project state（createProjectState）、JSON API client、preferences（含重置布局）、panel mount；index.html 只是 document shell 加导出 `<dialog>` | 单一 frontend integrator拥有共享 project state |
+| Web features | `web/features/assets.js`, `timeline.js`, `analysis-review.js`, `preview.js`, `export.js`, `layout.js` | 单 panel UI/state 与明确 callbacks（已落地；features 不得互相 import，preview-only 状态只在 preview panel 内，export 只经统一 Job API 读产物） | panel owners不编辑 composition root，先约定mount interface |
 | Web presentation | `index.html`, `styles.css` | document shell与共享 tokens/responsive rules | style owner；不复制其它 feature state |
 
 ## 并行开发规则
