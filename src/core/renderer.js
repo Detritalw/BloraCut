@@ -75,6 +75,7 @@ export function createRenderer({ mediaRoot = process.env.BLORACUT_MEDIA_DIR ?? p
       const outputPath = path.join(absoluteOutputRoot, filename);
       const args = ['-hide_banner', '-loglevel', 'error', '-y', ...inputs, '-filter_complex', graph, '-map', '[vout]', '-map', '[aout]', '-c:v', 'libx264', '-preset', 'ultrafast', '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-movflags', '+faststart', outputPath];
       const cancel = () => { this.cancel(jobId); };
+      if (signal?.aborted) throw new RenderError('RENDER_CANCELLED', '渲染已取消。');
       signal?.addEventListener('abort', cancel, { once: true });
       try {
         await execute(jobId, args, outputPath);

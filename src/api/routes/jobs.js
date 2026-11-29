@@ -14,7 +14,8 @@ export function registerJobReadRoutes({ projects, jobRunner, sendJson, sendError
     }
     if (jobMatch && request.method === 'GET' && jobMatch[2] === 'events') {
       const jobId = decodeURIComponent(jobMatch[1]);
-      const afterSequence = Number(request.headers['last-event-id'] ?? url.searchParams.get('after') ?? 0);
+      const rawAfter = request.headers['last-event-id'] ?? url.searchParams.get('after');
+      const afterSequence = rawAfter === null || rawAfter === '' ? 0 : Number(rawAfter);
       if (!Number.isSafeInteger(afterSequence) || afterSequence < 0) return sendError(response, 400, 'INVALID_EVENT_SEQUENCE', 'Last-Event-ID 必须为非负整数。');
       const events = projects.getJobEvents(jobId, afterSequence);
       if (!events) return sendError(response, 404, 'JOB_NOT_FOUND', '未找到该任务。');

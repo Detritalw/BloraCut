@@ -42,11 +42,13 @@ export function mountPreviewPanel({ api, getProject, report, previewController, 
   }
 
   async function applyColorDraft() {
-    const color = { brightness: Number($('#previewBrightness').value), contrast: Number($('#previewContrast').value), saturation: Number($('#previewSaturation').value), temperature: 0 };
-    const response = await api('/api/prototypes/normalizeColorDraft', { method: 'POST', body: JSON.stringify({ args: [color, { brightness: { min: .5, max: 1.5, default: 1 }, contrast: { min: .5, max: 1.5, default: 1 }, saturation: { min: 0, max: 2, default: 1 }, temperature: { min: -1, max: 1, default: 0 } }] }) });
-    if (!response.result.ok) return report(new Error('调色参数无效'));
-    previewController.setFilter(`brightness(${response.result.values.brightness}) contrast(${response.result.values.contrast}) saturate(${response.result.values.saturation})`);
-    $('#previewState').textContent = '浏览器临时滤镜（不保存/不导出）';
+    try {
+      const color = { brightness: Number($('#previewBrightness').value), contrast: Number($('#previewContrast').value), saturation: Number($('#previewSaturation').value), temperature: 0 };
+      const response = await api('/api/prototypes/normalizeColorDraft', { method: 'POST', body: JSON.stringify({ args: [color, { brightness: { min: .5, max: 1.5, default: 1 }, contrast: { min: .5, max: 1.5, default: 1 }, saturation: { min: 0, max: 2, default: 1 }, temperature: { min: -1, max: 1, default: 0 } }] }) });
+      if (!response.result.ok) return report(new Error('调色参数无效'));
+      previewController.setFilter(`brightness(${response.result.values.brightness}) contrast(${response.result.values.contrast}) saturate(${response.result.values.saturation})`);
+      $('#previewState').textContent = '浏览器临时滤镜（不保存/不导出）';
+    } catch (error) { report(error); }
   }
 
   async function startBgm() {
@@ -54,10 +56,12 @@ export function mountPreviewPanel({ api, getProject, report, previewController, 
     if (!activeProject) return report(new Error('请先选择项目'));
     const asset = activeProject.assets.find((item) => item.assetId === $('#bgmAsset').value);
     if (!asset?.storageName || asset.kind !== 'audio') return report(new Error('请选择已导入的音频素材'));
-    const draft = { sourceInSec: Number($('#bgmSourceIn').value), sourceOutSec: Number($('#bgmSourceOut').value), timelineStartSec: Number($('#bgmTimelineStart').value), loop: false, volume: Number($('#bgmVolume').value), fadeInSec: Number($('#bgmFadeIn').value), fadeOutSec: Number($('#bgmFadeOut').value), originalAudioGain: 1 };
-    const validation = await api('/api/prototypes/validateMusicDraft', { method: 'POST', body: JSON.stringify({ input: draft }) });
-    if (!validation.result.ok) return report(new Error(validation.result.error.message));
-    await bgmPreview.start({ mediaUrl: `/api/projects/${encodeURIComponent(activeProject.projectId)}/assets/${encodeURIComponent(asset.assetId)}/media`, musicDraft: draft, clock: () => previewController.currentTime() });
+    try {
+      const draft = { sourceInSec: Number($('#bgmSourceIn').value), sourceOutSec: Number($('#bgmSourceOut').value), timelineStartSec: Number($('#bgmTimelineStart').value), loop: false, volume: Number($('#bgmVolume').value), fadeInSec: Number($('#bgmFadeIn').value), fadeOutSec: Number($('#bgmFadeOut').value), originalAudioGain: 1 };
+      const validation = await api('/api/prototypes/validateMusicDraft', { method: 'POST', body: JSON.stringify({ input: draft }) });
+      if (!validation.result.ok) return report(new Error(validation.result.error.message));
+      await bgmPreview.start({ mediaUrl: `/api/projects/${encodeURIComponent(activeProject.projectId)}/assets/${encodeURIComponent(asset.assetId)}/media`, musicDraft: draft, clock: () => previewController.currentTime() });
+    } catch (error) { report(error); }
   }
 
   $('#timelinePlay').addEventListener('click', playTimeline);

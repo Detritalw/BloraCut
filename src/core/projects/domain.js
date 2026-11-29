@@ -39,6 +39,7 @@ export function applyTimelineOperation(project, operation, clone, now = new Date
     if (!track) operationError = 'TRACK_NOT_FOUND';
     else if (!asset) operationError = 'ASSET_NOT_FOUND';
     else if (track.kind !== asset.kind && !(track.kind === 'video' && asset.kind === 'image')) operationError = 'ASSET_TRACK_KIND_MISMATCH';
+    else if (operation.timelineStartSec != null && (!Number.isFinite(operation.timelineStartSec) || operation.timelineStartSec < 0)) operationError = 'INVALID_TIMELINE_POSITION';
     else if ((operation.sourceInSec ?? 0) < 0 || (operation.sourceOutSec != null && operation.sourceOutSec <= (operation.sourceInSec ?? 0))) operationError = 'INVALID_SOURCE_RANGE';
     else if (asset.durationSec !== undefined && (operation.sourceOutSec ?? asset.durationSec) > asset.durationSec) operationError = 'SOURCE_RANGE_EXCEEDED';
     else track.clips.push({ clipId: `clip_${randomUUID()}`, assetId: operation.assetId, sourceInSec: operation.sourceInSec ?? 0, sourceOutSec: operation.sourceOutSec ?? asset.durationSec ?? null, timelineStartSec: operation.timelineStartSec ?? 0, speed: { type: 'constant', rate: 1 }, effects: [] });
@@ -49,6 +50,7 @@ export function applyTimelineOperation(project, operation, clone, now = new Date
   } else if (operation.op === 'clip.move') {
     const clip = project.timeline.tracks.flatMap((track) => track.clips).find((item) => item.clipId === operation.clipId);
     if (!clip) operationError = 'CLIP_NOT_FOUND';
+    else if (!Number.isFinite(operation.timelineStartSec) || operation.timelineStartSec < 0) operationError = 'INVALID_TIMELINE_POSITION';
     else clip.timelineStartSec = operation.timelineStartSec;
   } else operationError = 'UNSUPPORTED_OPERATION';
   if (operationError) return { error: operationError };

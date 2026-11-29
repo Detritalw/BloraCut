@@ -18,7 +18,7 @@ const bgmAudio = $('#bgmAudio');
 
 function report(error) { $('#errorMessage').textContent = error.message; $('#saveStatus').textContent = '操作失败'; }
 
-const previewController = createPreviewController({ video: timelineVideo, onTime: (time) => { const displayed = $('#playhead'); if (displayed) displayed.textContent = `${time.toFixed(1)}s`; const seek = $('#playheadSeek'); if (seek && document.activeElement !== seek) seek.value = String(time); const marker = $('#timelinePlayhead'); if (marker) marker.style.left = `${75 + time * 12}px`; }, onState: (state) => { const labels = { loading: '正在加载片段…', ready: '片段已就绪', playing: '试听播放中（临时预览）', paused: '已暂停', ended: '时间线播放完成', gap: '播放头位于空隙', unsupported: '该时间线超出试听子集', 'decode-error': '浏览器无法解码此格式', 'play-blocked': '请点击播放以授权浏览器播放' }; $('#previewState').textContent = labels[state.state] ?? state.message ?? state.state; $('#timelinePlay').disabled = state.state === 'unsupported' || state.state === 'empty'; $('#timelinePause').disabled = state.state === 'paused' || state.state === 'stopped'; if (state.state === 'unsupported') $('#previewPlaceholder').textContent = state.message; } });
+const previewController = createPreviewController({ video: timelineVideo, onTime: (time) => { const displayed = $('#playhead'); if (displayed) { const minutes = Math.floor(time / 60); const seconds = time - minutes * 60; displayed.textContent = `${String(minutes).padStart(2, '0')}:${seconds.toFixed(1).padStart(4, '0')}`; } const seek = $('#playheadSeek'); if (seek && document.activeElement !== seek) seek.value = String(time); const marker = $('#timelinePlayhead'); if (marker) marker.style.left = `${87 + time * 12}px`; }, onState: (state) => { const labels = { loading: '正在加载片段…', ready: '片段已就绪', playing: '试听播放中（临时预览）', paused: '已暂停', ended: '时间线播放完成', gap: '播放头位于空隙', unsupported: '该时间线超出试听子集', 'decode-error': '浏览器无法解码此格式', 'play-blocked': '请点击播放以授权浏览器播放' }; $('#previewState').textContent = labels[state.state] ?? state.message ?? state.state; $('#timelinePlay').disabled = state.state === 'unsupported' || state.state === 'empty'; $('#timelinePause').disabled = state.state === 'paused' || state.state === 'stopped'; if (state.state === 'unsupported') $('#previewPlaceholder').textContent = state.message; } });
 const bgmPreview = createBgmPreview({ audio: bgmAudio, onState: (state) => { if (state.state === 'play-blocked') report(new Error(state.message)); } });
 timelineVideo.addEventListener('pause', () => bgmPreview.pause());
 timelineVideo.addEventListener('play', () => bgmPreview.resume());
@@ -28,9 +28,9 @@ let assetsPanel; let timelinePanel; let previewPanel; let reviewPanel;
 
 const projectState = createProjectState({
   onError: report,
-  onLoaded: () => { timelinePanel?.renderTimeline(); },
+  onLoaded: () => { assetsPanel?.renderAssets(); timelinePanel?.renderTimeline(); },
 });
-const { getProject, setProject, requireProject } = projectState;
+const { getProject, setProject, requireProject, mutateProject } = projectState;
 
 async function loadProjects() {
   const { projects } = await api('/api/projects');
@@ -38,7 +38,16 @@ async function loadProjects() {
   document.querySelectorAll('[data-project]').forEach((button) => button.addEventListener('click', () => openProject(button.dataset.project)));
 }
 
+let openingProject = null;
+
 async function openProject(id) {
+  // Serialize project switches: a slow load must not overwrite a newer choice.
+  const run = (openingProject ?? Promise.resolve()).then(() => loadProject(id));
+  openingProject = run.catch(() => {});
+  return run;
+}
+
+async function loadProject(id) {
   try {
     previewPanel.resetPreview();
     $('#playheadSeek').disabled = true;
@@ -60,7 +69,7 @@ async function openProject(id) {
   } catch (error) { report(error); }
 }
 
-const shared = { api, getProject, setProject, requireProject, report, openProject, loadProjects, previewController, bgmPreview, timelineVideo };
+const shared = { api, getProject, setProject, requireProject, mutateProject, report, openProject, loadProjects, previewController, bgmPreview, timelineVideo };
 previewPanel = mountPreviewPanel(shared);
 assetsPanel = mountAssetsPanel({ ...shared, previewAsset: previewPanel.previewAsset, resetPreview: previewPanel.resetPreview });
 timelinePanel = mountTimelinePanel(shared);

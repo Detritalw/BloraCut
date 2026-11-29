@@ -15,8 +15,10 @@ export function mountLayout({ setPreference, getPreference }) {
 
   const assetHandle = $('#assetHandle');
   const timelineHandle = $('#timelineHandle');
-  const savedWidth = Number(getPreference('bloracut-assets-width', '250'));
-  const savedHeight = Number(getPreference('bloracut-timeline-height', '230'));
+  // Corrupted/NaN preferences must fall back to defaults, not write "NaNpx".
+  const preferenceNumber = (key, fallback) => { const value = Number(getPreference(key, String(fallback))); return Number.isFinite(value) ? value : fallback; };
+  const savedWidth = preferenceNumber('bloracut-assets-width', 250);
+  const savedHeight = preferenceNumber('bloracut-timeline-height', 230);
   document.documentElement.style.setProperty('--assets-width', `${Math.max(190, Math.min(360, savedWidth))}px`);
   document.documentElement.style.setProperty('--timeline-height', `${Math.max(140, Math.min(360, savedHeight))}px`);
 
@@ -26,7 +28,7 @@ export function mountLayout({ setPreference, getPreference }) {
       if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
       event.preventDefault();
       const key = axis === 'x' ? 'bloracut-assets-width' : 'bloracut-timeline-height';
-      const next = Number(getPreference(key, axis === 'x' ? '250' : '230')) + delta;
+      const next = preferenceNumber(key, axis === 'x' ? 250 : 230) + delta;
       const clamped = Math.max(axis === 'x' ? 190 : 140, Math.min(axis === 'x' ? 360 : 360, next));
       setPreference(key, clamped);
       document.documentElement.style.setProperty(axis === 'x' ? '--assets-width' : '--timeline-height', `${clamped}px`);

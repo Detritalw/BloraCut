@@ -2,7 +2,7 @@ import { createServer } from 'node:http';
 import { readFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { createProjectStore } from '../core/projects.js';
-import { createMediaService, supportedMediaTypes } from '../core/media.js';
+import { createMediaService } from '../core/media.js';
 import { sendJson, sendError, readJson } from './http.js';
 import { registerPrototypeRoute } from './routes/prototypes.js';
 import { registerProjectRoutes } from './routes/projects.js';
@@ -12,7 +12,6 @@ import { registerJobReadRoutes } from './routes/jobs.js';
 import { createJobRunner } from '../application/job-runner.js';
 import { createJobWorkflow } from '../application/job-workflow.js';
 import { createAnalyzer } from '../core/analyzer.js';
-import path from 'node:path';
 import { createRenderer } from '../core/renderer.js';
 import { randomUUID } from 'node:crypto';
 import { createLogger } from '../core/logger.js';
@@ -45,9 +44,8 @@ export function createApp({ projects = createProjectStore(), media = createMedia
   const server = createServer(async (request, response) => {
     const requestId = randomUUID();
     const startedAt = process.hrtime.bigint();
-    const pathname = new URL(request.url ?? '/', 'http://localhost').pathname;
-    const route = pathname === '/' ? 'GET /' : pathname.replace(/\/prj_[^/]+/g, '/:projectId').replace(/\/ast_[^/]+/g, '/:assetId').replace(/\/job_[^/]+/g, '/:jobId').replace(/\/adv_[^/]+/g, '/:advisoryId').replace(/\/prop_[^/]+/g, '/:proposalId');
     const url = new URL(request.url ?? '/', 'http://localhost');
+    const route = url.pathname === '/' ? 'GET /' : url.pathname.replace(/\/prj_[^/]+/g, '/:projectId').replace(/\/ast_[^/]+/g, '/:assetId').replace(/\/job_[^/]+/g, '/:jobId').replace(/\/adv_[^/]+/g, '/:advisoryId').replace(/\/prop_[^/]+/g, '/:proposalId');
     response.setHeader('x-request-id', requestId);
     response.once('finish', () => logger.info({ requestId, method: request.method, route, statusCode: response.statusCode, durationMs: Number(process.hrtime.bigint() - startedAt) / 1e6 }));
     try {

@@ -31,7 +31,10 @@ export function registerAssetRoutes({ projects, media, renderer, readJson, sendJ
       if (!handle) return sendError(response, 404, 'RENDER_RESULT_NOT_FOUND', '渲染结果文件不可用。');
       const info = await handle.stat();
       response.writeHead(200, { 'content-type': 'video/mp4', 'content-length': info.size, 'content-disposition': 'attachment; filename="bloracut-poc.mp4"', 'x-content-type-options': 'nosniff', 'cache-control': 'private, no-store' });
-      handle.createReadStream({ autoClose: true }).pipe(response);
+      const stream = handle.createReadStream({ autoClose: true });
+      stream.on('error', () => response.destroy());
+      response.once('close', () => stream.destroy());
+      stream.pipe(response);
       return true;
     }
 
@@ -50,18 +53,29 @@ export function registerAssetRoutes({ projects, media, renderer, readJson, sendJ
       let end = size - 1;
       let status = 200;
       if (rangeHeader) {
+        // RFC 9110: a syntactically invalid or multi-range Range header is
+        // ignored (serve 200); only a valid unsatisfiable single range gets 416.
         const match = rangeHeader.match(/^bytes=(\d*)-(\d*)$/);
-        if (!match || (!match[1] && !match[2])) { await opened.handle.close(); response.writeHead(416, { 'content-range': `bytes */${size}` }); return response.end(); }
-        if (!match[1]) { const suffix = Number(match[2]); start = Math.max(0, size - suffix); }
-        else { start = Number(match[1]); end = match[2] ? Number(match[2]) : size - 1; }
-        if (start >= size || end < start) { await opened.handle.close(); response.writeHead(416, { 'content-range': `bytes */${size}` }); return response.end(); }
-        end = Math.min(end, size - 1); status = 206;
+        if (match && (match[1] || match[2])) {
+          if (!match[1]) {
+            const suffix = Number(match[2]);
+            if (suffix === 0) { await opened.handle.close(); response.writeHead(416, { 'content-range': `bytes */${size}`, 'accept-ranges': 'bytes' }); return response.end(); }
+            start = Math.max(0, size - suffix);
+          } else {
+            start = Number(match[1]);
+            end = match[2] ? Number(match[2]) : size - 1;
+            if (!Number.isSafeInteger(start) || (match[2] && !Number.isSafeInteger(end))) { await opened.handle.close(); response.writeHead(416, { 'content-range': `bytes */${size}`, 'accept-ranges': 'bytes' }); return response.end(); }
+          }
+          if (start >= size || end < start) { await opened.handle.close(); response.writeHead(416, { 'content-range': `bytes */${size}`, 'accept-ranges': 'bytes' }); return response.end(); }
+          end = Math.min(end, size - 1); status = 206;
+        }
       }
       const mime = asset.mimeType ?? 'application/octet-stream';
       response.writeHead(status, { 'content-type': mime, 'content-length': end - start + 1, 'accept-ranges': 'bytes', ...(status === 206 ? { 'content-range': `bytes ${start}-${end}/${size}` } : {}), 'content-disposition': 'inline', 'x-content-type-options': 'nosniff', 'cache-control': 'private, no-store' });
       if (request.method === 'HEAD') { await opened.handle.close(); return response.end(); }
       const stream = opened.handle.createReadStream({ start, end, autoClose: true });
       stream.on('error', () => { if (!response.headersSent) sendError(response, 404, 'ASSET_FILE_NOT_FOUND', '素材文件不可用。'); else response.destroy(); });
+      response.once('close', () => stream.destroy());
       stream.pipe(response);
       return true;
     }

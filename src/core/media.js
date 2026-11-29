@@ -31,7 +31,7 @@ export function createMediaService({ root = process.env.BLORACUT_MEDIA_DIR ?? pa
     child.stdout.setEncoding('utf8');
     child.stderr.setEncoding('utf8');
     child.stdout.on('data', (chunk) => { stdout += chunk; if (stdout.length > 64_000) { outputExceeded = true; child.kill('SIGKILL'); } });
-    child.stderr.on('data', (chunk) => { stderr += chunk.slice(0, 4096); });
+    child.stderr.on('data', (chunk) => { stderr = (stderr + chunk).slice(-4096); });
     const timer = setTimeout(() => child.kill('SIGKILL'), probeTimeoutMs);
     try {
       const [code] = await once(child, 'close');
@@ -72,13 +72,28 @@ export function createMediaService({ root = process.env.BLORACUT_MEDIA_DIR ?? pa
       const filenameOnDisk = `${assetId}${extension}`;
       const filePath = path.join(absoluteRoot, filenameOnDisk);
       const output = createWriteStream(filePath, { flags: 'wx', mode: 0o600 });
+      // Surface open/disk/write failures as rejections instead of unhandled
+      // 'error' events; the catch path still destroys/closes before unlinking.
+      let writeFailure = null;
+      output.on('error', (error) => { writeFailure ??= error; });
+      const failIfWriteBroken = () => { if (writeFailure) throw new MediaError('MEDIA_WRITE_FAILED', '媒体文件写入失败。', 500); };
       let bytes = 0;
       try {
         for await (const chunk of request) {
           bytes += chunk.length;
           if (bytes > maxBytes) throw new MediaError('UPLOAD_TOO_LARGE', `文件超过 ${maxBytes} 字节限制。`, 413);
-          if (!output.write(chunk)) await once(output, 'drain');
+          failIfWriteBroken();
+          if (!output.write(chunk)) {
+            // Wait for drain OR terminal close/error so a disk failure cannot
+            // leave this await hanging forever on a 'drain' that never comes.
+            await new Promise((resolve) => {
+              const done = () => { output.off('drain', done); output.off('close', done); output.off('error', done); resolve(); };
+              output.once('drain', done); output.once('close', done); output.once('error', done);
+            });
+            failIfWriteBroken();
+          }
         }
+        failIfWriteBroken();
         output.end();
         await once(output, 'close');
         if (bytes === 0) throw new MediaError('EMPTY_UPLOAD', '上传文件为空。', 400);

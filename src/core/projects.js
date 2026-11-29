@@ -138,6 +138,9 @@ export function createProjectStore({ filePath = process.env.BLORACUT_DATA_FILE ?
         const before = clone(project.timeline);
         for (const operation of operations) {
           const clip = project.timeline.tracks.flatMap((track) => track.clips).find((item) => item.clipId === operation.clipId);
+          // Validator contract guarantees the clip exists; guard anyway so a
+          // faulty validator can never crash the shared mutation queue.
+          if (!clip) return { error: 'INVALID_OPERATION', details: '提案引用了不存在的片段。' };
           clip.sourceInSec = operation.sourceInSec;
           clip.sourceOutSec = operation.sourceOutSec;
         }
@@ -173,7 +176,10 @@ export function createProjectStore({ filePath = process.env.BLORACUT_DATA_FILE ?
         const existing = input.idempotencyKey && state.jobs.find((job) => job.projectId === input.projectId && job.idempotencyKey === input.idempotencyKey);
         if (existing) return existing;
         const now = new Date().toISOString();
-        const job = { schemaVersion: 1, jobId: `job_${randomUUID()}`, projectId: input.projectId, kind: input.kind, status: 'queued', progress: 0, sequence: 1, events: [{ sequence: 1, type: 'snapshot', createdAt: now }], createdAt: now, error: null, ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}), ...(input.input ? { input: clone(input.input) } : {}) };
+        // The initial snapshot event carries the full job payload so SSE
+        // clients receive status/input on first connect, not only on replay.
+        const job = { schemaVersion: 1, jobId: `job_${randomUUID()}`, projectId: input.projectId, kind: input.kind, status: 'queued', progress: 0, sequence: 1, createdAt: now, error: null, ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}), ...(input.input ? { input: clone(input.input) } : {}) };
+        job.events = [{ sequence: 1, type: 'snapshot', createdAt: now, progress: 0 }];
         state.jobs.push(job);
         return job;
       });
