@@ -3,7 +3,9 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "engines": { "node": ">=22" },
+  "engines": {
+    "node": ">=22"
+  },
   "scripts": {
     "dev": "node --watch src/server.js",
     "start": "node src/server.js",
@@ -11,6 +13,10 @@
     "backup": "node src/cli/backup.js create",
     "backup:verify": "node src/cli/backup.js verify",
     "backup:preview": "node src/cli/backup.js preview",
-    "check": "node --check src/api/http.js && node --check src/api/routes/prototypes.js && node --check src/api/routes/projects.js && node --check src/api/routes/reviews.js && node --check src/api/routes/assets.js && node --check src/api/routes/jobs.js && node --check src/application/job-runner.js && node --check test/job-runner.test.js && node --check src/server.js && node --check src/core/projects.js && node --check src/core/projects/domain.js && node --check src/api/app.js && node --check test/app.test.js && node --check test/core.test.js && node --check test/projects-domain.test.js && node --check test/media.test.js && node --check src/core/renderer.js && node --check test/renderer.test.js && node --check src/core/group-prototypes.js && node --check test/group-prototypes.test.js && node --check src/web/preview-controller.js && node --check test/preview-controller.test.js && node --check src/core/analyzer.js && node --check test/analyzer.test.js && node --check src/core/logger.js && node --check test/logger.test.js && node --check test/web.test.js && node --check src/core/backup.js && node --check src/cli/backup.js && node --check test/backup.test.js && node --check test/backup-cli.test.js"
+    "check": "node scripts/check.js",
+    "test:e2e": "node --test test/e2e/workbench.e2e.test.js"
+  },
+  "devDependencies": {
+    "playwright-core": "^1.65.1"
   }
 }

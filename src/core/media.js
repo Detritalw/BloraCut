@@ -87,7 +87,11 @@ export function createMediaService({ root = process.env.BLORACUT_MEDIA_DIR ?? pa
         if (detectedKind !== type.kind) throw new MediaError('MEDIA_TYPE_MISMATCH', '文件扩展名与实际媒体内容类型不匹配。', 415);
         return { assetId, displayName: safeName || `media${extension}`, kind: type.kind, mimeType: type.mime, byteSize: bytes, storageName: filenameOnDisk, status: 'ready', ...metadata };
       } catch (error) {
+        // Destroy first, then wait for the stream to fully close before unlinking;
+        // otherwise a mid-write failure (e.g. UPLOAD_TOO_LARGE) can flush pending
+        // writes after rm and leak a partial upload on disk.
         output.destroy();
+        if (!output.closed) await once(output, 'close').catch(() => {});
         await rm(filePath, { force: true }).catch(() => {});
         throw error;
       }

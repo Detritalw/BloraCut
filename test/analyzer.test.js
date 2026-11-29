@@ -7,11 +7,11 @@ import { randomUUID } from 'node:crypto';
 import { spawnSync } from 'node:child_process';
 import { createAnalyzer, measureRgb24 } from '../src/core/analyzer.js';
 import { createMediaService } from '../src/core/media.js';
+import { runFfmpeg, ffmpegSkip } from './helpers/ffmpeg.js';
 
 function generateVideo(root, name, color) {
   const filePath = path.join(root, name);
-  const result = spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', `color=c=${color}:size=320x180:rate=2:d=3`, '-f', 'lavfi', '-i', 'sine=frequency=440:sample_rate=48000:duration=3', '-shortest', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', filePath], { timeout: 15_000 });
-  if (result.status !== 0) throw new Error(`Synthetic video generation failed: ${result.stderr}`);
+  runFfmpeg(['-f', 'lavfi', '-i', `color=c=${color}:size=320x180:rate=2:d=3`, '-f', 'lavfi', '-i', 'sine=frequency=440:sample_rate=48000:duration=3', '-shortest', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', filePath], { timeout: 15_000 });
   return filePath;
 }
 
@@ -28,7 +28,7 @@ test('RGB metric formula distinguishes dark, bright, gray and saturated samples'
   assert.throws(() => measureRgb24(Buffer.alloc(3)), { code: 'INVALID_FRAME_BYTES' });
 });
 
-test('analyzer uses deterministic bounded sample times and returns measured limitations', async () => {
+test('analyzer uses deterministic bounded sample times and returns measured limitations', { skip: ffmpegSkip }, async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'bloracut-analyzer-'));
   try {
     await mkdir(path.join(root, 'media'));
@@ -54,7 +54,7 @@ test('analyzer uses deterministic bounded sample times and returns measured limi
   } finally { await rm(root, { recursive: true, force: true }); }
 });
 
-test('sampled analyzer differentiates dark, bright and saturated synthetic videos', async () => {
+test('sampled analyzer differentiates dark, bright and saturated synthetic videos', { skip: ffmpegSkip }, async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'bloracut-colors-'));
   try {
     const mediaRoot = path.join(root, 'media'); await mkdir(mediaRoot);
@@ -78,7 +78,7 @@ test('sampled analyzer differentiates dark, bright and saturated synthetic video
   } finally { await rm(root, { recursive: true, force: true }); }
 });
 
-test('analyzer cancellation stops an active ffmpeg process', async () => {
+test('analyzer cancellation stops an active ffmpeg process', { skip: ffmpegSkip }, async () => {
   const root = await mkdtemp(path.join(os.tmpdir(), 'bloracut-cancel-analysis-'));
   try {
     const mediaRoot = path.join(root, 'media'); await mkdir(mediaRoot);

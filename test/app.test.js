@@ -12,6 +12,7 @@ import { randomUUID } from 'node:crypto';
 import { copyFile, mkdir, stat } from 'node:fs/promises';
 import { Writable } from 'node:stream';
 import { createLogger } from '../src/core/logger.js';
+import { runFfmpeg, ffmpegSkip, ffmpegAvailable } from './helpers/ffmpeg.js';
 
 async function withApp(run, { analyzer, media } = {}) {
   const directory = await mkdtemp(path.join(os.tmpdir(), 'bloracut-api-test-'));
@@ -46,13 +47,12 @@ test('group prototype API is read-only with respect to stored project revisions'
   });
 });
 
-test('analyze Job reads only owned assetId, returns advisory metrics and never mutates project', async () => {
+test('analyze Job reads only owned assetId, returns advisory metrics and never mutates project', { skip: ffmpegSkip }, async () => {
   const directory = await mkdtemp(path.join(os.tmpdir(), 'bloracut-analysis-api-'));
   try {
     const mediaRoot = path.join(directory, 'media'); await mkdir(mediaRoot, { recursive: true });
     const fixture = path.join(directory, 'fixture.mp4');
-    const generated = spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', 'color=c=black:size=64x64:rate=2:d=2', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', fixture], { timeout: 15_000 });
-    assert.equal(generated.status, 0, String(generated.stderr));
+    runFfmpeg(['-f', 'lavfi', '-i', 'color=c=black:size=64x64:rate=2:d=2', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', fixture], { timeout: 15_000 });
     const storageName = `ast_${crypto.randomUUID()}.mp4`;
     await copyFile(fixture, path.join(mediaRoot, storageName));
     const { projects } = await (async () => {
@@ -144,7 +144,8 @@ test('request logs include correlation metadata but exclude query strings and re
     assert.equal(log.length, 1);
     assert.equal(log[0].route, '/api/health');
     assert.equal(log[0].method, 'GET');
-    assert.equal(log[0].statusCode, 200);
+    assert.equal(log[0].statusCode, response.status);
+    assert.ok([200, 503].includes(log[0].statusCode));
     assert.equal(JSON.stringify(log).includes('do-not-log'), false);
   } finally {
     await new Promise((resolve, reject) => app.close((error) => error ? reject(error) : resolve()));
@@ -163,13 +164,17 @@ test('prototype routes preserve invalid JSON/content type and body size errors',
   });
 });
 
-test('health endpoint reports ready', async () => {
+test('health endpoint reports readiness consistent with installed dependencies', async () => {
   await withApp(async (base) => {
     const response = await fetch(`${base}/api/health`);
-    assert.equal(response.status, 200);
+    const available = ffmpegAvailable();
+    assert.equal(response.status, available ? 200 : 503);
     const health = await response.json();
-    assert.equal(health.status, 'ok');
-    assert.deepEqual(health.checks, { store: true, ffmpeg: true, ffprobe: true });
+    assert.equal(health.status, available ? 'ok' : 'degraded');
+    assert.equal(health.checks.store, true);
+    assert.equal(typeof health.checks.ffmpeg, 'boolean');
+    assert.equal(typeof health.checks.ffprobe, 'boolean');
+    if (available) assert.deepEqual(health.checks, { store: true, ffmpeg: true, ffprobe: true });
   });
 });
 

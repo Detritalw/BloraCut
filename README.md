@@ -33,12 +33,12 @@ Bundle 包含项目 JSON 与其引用的受控媒体文件，记录每个 member
 ## 总计划阶段状态（2026-11-26）
 
 - **P0**：仅完成本机工具能力核验；共享 schema、Agent ACP 安全协议、媒体支持/资源限额、许可证和正式 renderer 决策仍待批准。
-- **P1**：已实现本地原型核心、基础配置校验、request ID/结构化日志和依赖 health check；仍缺冻结 schema 迁移、项目/媒体 restore/import、正式集成门禁与完整窄屏/可访问性验收；本地非覆盖 backup/verify/preview 已实现。浏览器 E2E 尚未跑通：Playwright 对应 headless shell 缺失；系统 Chrome 以默认 sandbox、nobody 用户启动时被 crashpad handler 配置错误终止（exit 133），未关闭 sandbox 或修改权限。
+- **P1**：已实现本地原型核心、基础配置校验、request ID/结构化日志和依赖 health check；仍缺冻结 schema 迁移、项目/媒体 restore/import 与完整窄屏/可访问性验收；本地非覆盖 backup/verify/preview 已实现。浏览器 E2E 已跑通（2026-11-29）：`npm run test:e2e` 用 playwright-core + 本机 Chrome channel（headless、默认 sandbox、不下载浏览器），覆盖建项目/时间线编辑/undo/redo/上传/刷新恢复/demo proposal 流程。
 - **P2/A**：具备 deterministic demo proposal 的显式审核/接受/拒绝/过期处理；真实 Blora Agent adapter/session/SSE stream 尚未接入或验收。
 - **P3/B**：具备单轨连续 1× 无效果 synthetic FFmpeg renderer PoC；正式 renderer/codec、授权真实素材音画同步、规模/资源/分发验收及完整导出 UI 未完成。
 - **P4**：dyx 常量变速/调色、画面阈值建议、yCY 淡入淡出与 ycg 关键帧纯逻辑已有 PoC；主工作台另有 timeline video 与 BGM 浏览器 audition、临时颜色 filter，但不写入项目且不导出。未提供真实媒体指标分析、正式多轨音频/高级效果 renderer 或多人协作；跨组 schema/能力评审和多人身份/租户隔离仍未完成。
 
-P0 本机工具核验及尚未裁决事项见 [`docs/decisions.md`](docs/decisions.md)。该记录不冻结接口或导出选择。
+P0 本机工具核验及尚未裁决事项见 [`docs/decisions.md`](docs/decisions.md)；供裁决会议使用的逐项清单见 [`docs/p0-decision-checklist.md`](docs/p0-decision-checklist.md)。这些记录不冻结接口或导出选择。总计划位于仓库内 [`PLANS/PLANS/总计划与模块分工.md`](PLANS/PLANS/总计划与模块分工.md)。
 
 功能组纯逻辑原型位于 `src/core/group-prototypes.js`，可通过只读计算 API `POST /api/prototypes/:functionName` 调用（请求 `{ "input": ... }`，或多参数函数使用 `{ "args": [...] }`）。它只返回计算结果，不保存或修改项目。默认调色范围/推荐阈值及音乐 gain/fade 语义仅是示例，必须由调用方显式确认；关键帧 time 是 opaque numeric prototype unit，不代表秒或帧。现有 renderer 会继续拒绝非 1× speed/effects。
 
@@ -62,19 +62,20 @@ P0 本机工具核验及尚未裁决事项见 [`docs/decisions.md`](docs/decisio
 ## 验证
 
 ```sh
-npm test
-npm run check
+npm test          # 单元/API 测试（node:test，无第三方运行时依赖）
+npm run check     # scripts/check.js 自动发现全部 src/test/scripts 模块做语法门禁
+npm run test:e2e  # 浏览器 E2E（devDependency playwright-core + 本机 Chrome，不下载浏览器）
 ```
 
-测试覆盖 API 纵向项目/素材/时间线/撤销/mock Job/proposal 流程、磁盘重载、revision 冲突、Job 幂等/状态/重启恢复、合成媒体上传/探测/Range、FFmpeg 合成渲染 PoC 和产物下载。仍缺浏览器自动化 E2E、授权真实素材端到端验收以及正式 renderer/codec 决策。
+媒体相关测试尊重 `FFMPEG_PATH`/`FFPROBE_PATH`；ffmpeg 缺失时显式 skip 并提示安装，不会误报失败。测试覆盖 API 纵向项目/素材/时间线/撤销/mock Job/proposal 流程、磁盘重载、revision 冲突、Job 幂等/状态/重启恢复、POST Job workflow、合成媒体上传/探测/Range、FFmpeg 合成渲染 PoC 和产物下载、Web 拆分后的静态服务/模块边界，以及浏览器 E2E 主流程。仍缺授权真实素材端到端验收、完整窄屏/可访问性验收以及正式 renderer/codec 决策。
 
 ## 代码模块地图（便于组内认领）
 
-模块职责、依赖方向和owner约定见 [`docs/module-map.md`](docs/module-map.md)。当前API已拆成HTTP helpers、prototypes/projects/assets/reviews/jobs route groups与独立Job runner；Timeline/Asset纯变换位于 `src/core/projects/domain.js`，store facade依然是唯一写入/事务队列。当前 HTTP 已拆为 `src/api/http.js` 和 `src/api/routes/{prototypes,projects,reviews,assets,jobs}.js`，worker lifecycle在 `src/application/job-runner.js`；`src/api/app.js` 是composition root，但 POST Job input/idempotency仍暂留。核心 store 的 serialized mutation/persistence尚集中在 `src/core/projects.js`，这是revision/advisory/job事务边界，不能由多个小store并行取代。备份逻辑在 `src/core/backup.js` 作为安全自包含模块，尚未为行数而拆。Web页面仍在 `src/web/index.html` 内含大量样式和应用脚本；应按 module-map 分阶段迁移，不能让feature panel复制持有主Project状态。
+模块职责、依赖方向和owner约定见 [`docs/module-map.md`](docs/module-map.md)。当前API已拆成HTTP helpers、prototypes/projects/assets/reviews/jobs route groups、独立Job runner（`src/application/job-runner.js`）与 POST Job workflow（`src/application/job-workflow.js`，validation/idempotency/调度）；Timeline/Asset纯变换位于 `src/core/projects/domain.js`，store facade依然是唯一写入/事务队列。`src/api/app.js` 是composition root。核心 store 的 serialized mutation/persistence尚集中在 `src/core/projects.js`，这是revision/advisory/job事务边界，不能由多个小store并行取代。备份逻辑在 `src/core/backup.js` 作为安全自包含模块，尚未为行数而拆。Web已按 module-map 拆分：`index.html` 是document shell，样式在 `styles.css`，composition/唯一project state在 `web/app.js` + `web/lib/`，五个feature panel在 `web/features/`（互相不import，preview-only状态不落盘）。
 
 ## 多人协作与许可约定
 
-- 本目录是产品实现仓库；`../PLANS/PLANS/` 是规划材料；`../BloraDesign3-ARCHIVE/` 是独立设计归档仓库。
+- 本目录是产品实现仓库；总计划等规划材料在仓库内 `PLANS/PLANS/`；`BloraDesign3-ARCHIVE/` 是独立设计归档仓库（嵌套 checkout，已在 .gitignore 排除，不随产品仓库提交）。
 - 共享接口契约仍未冻结；将时间单位、音频混音、Effect/Keyframe 表达、Job 生命周期、首批 Agent operations 等讨论完成并获总负责人批准前，不把本地原型格式当跨组协议。
 - Blora Agent 是独立 Rust harness；SDK/CLI 版本、协议、安全 PoC 和 GPL-3.0-or-later 分发影响需先核实。设计归档中的资产也需许可审查。当前工作台使用原创 HTML/CSS，不复制归档源码/素材。
 - 功能组只能通过主应用共享数据和 Job 边界集成，不另建项目存储、主服务或正式导出器。

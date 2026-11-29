@@ -10,6 +10,7 @@ import { registerReviewRoutes } from './routes/reviews.js';
 import { registerAssetRoutes } from './routes/assets.js';
 import { registerJobReadRoutes } from './routes/jobs.js';
 import { createJobRunner } from '../application/job-runner.js';
+import { createJobWorkflow } from '../application/job-workflow.js';
 import { createAnalyzer } from '../core/analyzer.js';
 import path from 'node:path';
 import { createRenderer } from '../core/renderer.js';
@@ -35,6 +36,7 @@ const indexPath = fileURLToPath(new URL('index.html', webRoot));
 
 export function createApp({ projects = createProjectStore(), media = createMediaService(), renderer = createRenderer(), analyzer = createAnalyzer(), logger = createLogger({ level: 'error' }) } = {}) {
   const jobRunner = createJobRunner({ projects, analyzer, renderer, logger });
+  const jobWorkflow = createJobWorkflow({ projects, jobRunner });
   const prototypeRoute = registerPrototypeRoute({ readJson, sendJson, sendError });
   const projectRoute = registerProjectRoutes({ projects, readJson, sendJson, sendError });
   const reviewRoute = registerReviewRoutes({ projects, readJson, sendJson, sendError });
@@ -60,29 +62,7 @@ export function createApp({ projects = createProjectStore(), media = createMedia
       if (jobReadHandled !== false) return jobReadHandled;
       if (request.method === 'POST' && url.pathname === '/api/jobs') {
         const body = await readJson(request);
-        if (!body || typeof body !== 'object' || Array.isArray(body) || !['probe', 'analyze', 'proxy', 'render', 'agent'].includes(body.kind) || typeof body.projectId !== 'string') {
-          return sendError(response, 400, 'INVALID_JOB', '任务类型或项目 ID 无效。');
-        }
-        if (!projects.get(body.projectId)) return sendError(response, 404, 'PROJECT_NOT_FOUND', '未找到该项目。');
-        const idempotencyKey = request.headers['idempotency-key'];
-        if (idempotencyKey !== undefined && (typeof idempotencyKey !== 'string' || idempotencyKey.length > 128 || !/^[\w.-]+$/.test(idempotencyKey))) return sendError(response, 400, 'INVALID_IDEMPOTENCY_KEY', 'Idempotency-Key 只能包含字母、数字、点、下划线和连字符，最多 128 字符。');
-        let analysisProject = null;
-        if (body.kind === 'analyze') {
-          if (typeof body.assetId !== 'string' || !body.assetId.startsWith('ast_')) return sendError(response, 400, 'INVALID_ANALYSIS_INPUT', 'analyze Job 必须提供已导入视频的 assetId。');
-          analysisProject = projects.get(body.projectId);
-          const owned = analysisProject?.assets.find((asset) => asset.assetId === body.assetId);
-          if (!owned || owned.kind !== 'video' || !owned.storageName) return sendError(response, 404, 'ASSET_NOT_FOUND', '项目内未找到可分析的视频素材。');
-        }
-        if (body.kind === 'render') {
-          const project = projects.get(body.projectId);
-          if (!project || !Number.isSafeInteger(body.revision) || project.revision !== body.revision || typeof body.trackId !== 'string') return sendError(response, 409, 'REVISION_CONFLICT', '渲染任务必须绑定当前 revision 和明确的 trackId。');
-          if (!project.timeline.tracks.some((track) => track.trackId === body.trackId)) return sendError(response, 400, 'INVALID_RENDER_TRACK', '渲染轨道不存在。');
-        }
-        const jobInput = body.kind === 'render' ? { revision: body.revision, trackId: body.trackId } : body.kind === 'analyze' ? { assetId: body.assetId, baseRevision: analysisProject.revision, methodVersion: 'rgb24-sampled-v1' } : {};
-        const job = await projects.createJob({ projectId: body.projectId, kind: body.kind, idempotencyKey, input: jobInput });
-        if (idempotencyKey && JSON.stringify(job.input ?? {}) !== JSON.stringify(jobInput)) return sendError(response, 409, 'IDEMPOTENCY_KEY_CONFLICT', '该 Idempotency-Key 已用于不同任务输入。');
-        if (job.kind === 'render' && (job.input?.revision !== body.revision || job.input?.trackId !== body.trackId)) return sendError(response, 409, 'IDEMPOTENCY_KEY_CONFLICT', '该 Idempotency-Key 已用于不同的渲染输入。');
-        jobRunner.start(job);
+        const job = await jobWorkflow.submit({ body, idempotencyKey: request.headers['idempotency-key'] });
         return sendJson(response, 202, { job });
       }
       const assetHandled = await assetRoute(request, response, url);
@@ -96,9 +76,15 @@ export function createApp({ projects = createProjectStore(), media = createMedia
         response.writeHead(200, { 'content-type': 'text/html; charset=utf-8', 'x-content-type-options': 'nosniff' });
         return response.end(html);
       }
-      if (request.method === 'GET' && url.pathname === '/preview-controller.js') {
-        const source = await readFile(new URL('../web/preview-controller.js', import.meta.url));
-        response.writeHead(200, { 'content-type': 'text/javascript; charset=utf-8', 'x-content-type-options': 'nosniff', 'cache-control': 'no-cache' });
+      if (request.method === 'GET' && /^\/(?:preview-controller\.js|app\.js|styles\.css|(?:lib|features)\/[a-z-]+\.(?:js|css))$/.test(url.pathname)) {
+        const relative = url.pathname.slice(1);
+        const assetPath = fileURLToPath(new URL(relative, webRoot));
+        if (!assetPath.startsWith(fileURLToPath(webRoot))) return sendJson(response, 404, { error: { code: 'NOT_FOUND', message: '未找到请求的资源。' } });
+        let source;
+        try { source = await readFile(assetPath); }
+        catch { return sendJson(response, 404, { error: { code: 'NOT_FOUND', message: '未找到请求的资源。' } }); }
+        const contentType = relative.endsWith('.css') ? 'text/css; charset=utf-8' : 'text/javascript; charset=utf-8';
+        response.writeHead(200, { 'content-type': contentType, 'x-content-type-options': 'nosniff', 'cache-control': 'no-cache' });
         return response.end(source);
       }
       return sendJson(response, 404, { error: { code: 'NOT_FOUND', message: '未找到请求的资源。' } });

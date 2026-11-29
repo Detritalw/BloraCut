@@ -7,12 +7,12 @@ import { spawnSync } from 'node:child_process';
 import { createMediaService } from '../src/core/media.js';
 import { createProjectStore } from '../src/core/projects.js';
 import { createApp } from '../src/api/app.js';
+import { runFfmpeg, ffmpegSkip } from './helpers/ffmpeg.js';
 
 async function fixture(run) {
   const directory = await mkdtemp(path.join(os.tmpdir(), 'bloracut-media-'));
   const sample = path.join(directory, 'sample.mp4');
-  const generated = spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', 'testsrc=size=160x90:rate=12', '-f', 'lavfi', '-i', 'sine=frequency=440:sample_rate=48000', '-t', '1', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', sample], { timeout: 20_000 });
-  if (generated.status !== 0) throw new Error(`Unable to generate test media: ${generated.stderr}`);
+  runFfmpeg(['-f', 'lavfi', '-i', 'testsrc=size=160x90:rate=12', '-f', 'lavfi', '-i', 'sine=frequency=440:sample_rate=48000', '-t', '1', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', sample]);
   try { await run({ directory, sample, bytes: await (await import('node:fs/promises')).readFile(sample) }); }
   finally { await rm(directory, { recursive: true, force: true }); }
 }
@@ -29,7 +29,7 @@ async function server({ directory, maxBytes = 100_000_000 } = {}) {
 
 async function close(app) { await new Promise((resolve, reject) => app.close((error) => error ? reject(error) : resolve())); }
 
-test('imports a valid media stream and serves authorized HTTP byte ranges', async () => {
+test('imports a valid media stream and serves authorized HTTP byte ranges', { skip: ffmpegSkip }, async () => {
   await fixture(async ({ directory, sample, bytes }) => {
     const { app, project, base } = await server({ directory });
     try {
@@ -56,7 +56,7 @@ test('imports a valid media stream and serves authorized HTTP byte ranges', asyn
   });
 });
 
-test('rejects malicious names, incorrect content, unsupported types and oversized uploads without persisted assets', async () => {
+test('rejects malicious names, incorrect content, unsupported types and oversized uploads without persisted assets', { skip: ffmpegSkip }, async () => {
   await fixture(async ({ directory, bytes }) => {
     const { app, projects, project, base } = await server({ directory, maxBytes: bytes.length + 20 });
     try {
@@ -69,9 +69,9 @@ test('rejects malicious names, incorrect content, unsupported types and oversize
   });
 });
 
-test('probe rejects corrupted bytes and removes failed upload files', async () => {
+test('probe rejects corrupted bytes and removes failed upload files', { skip: ffmpegSkip }, async () => {
   const directory = await mkdtemp(path.join(os.tmpdir(), 'bloracut-probe-'));
-  const media = createMediaService({ root: path.join(directory, 'media'), maxBytes: 1024 });
+  const media = createMediaService({ root: path.join(directory, 'media'), maxBytes: 1024, ffprobe: process.env.FFPROBE_PATH ?? 'ffprobe' });
   try {
     await assert.rejects(media.importStream({ request: (async function* () { yield Buffer.from('not a video'); })(), filename: 'bad.mp4' }), { code: 'MEDIA_PROBE_FAILED' });
     const { readdir } = await import('node:fs/promises');

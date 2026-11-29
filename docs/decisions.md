@@ -4,7 +4,7 @@
 
 ## 当前环境核验（2026-11-26）
 
-- Node.js：24.13.1；产品包要求 Node.js >=22。
+- Node.js：24.13.1（2026-11-29 复核为 24.11.0）；产品包要求 Node.js >=22。
 - Blora CLI：`0.1.0-beta.3`。`blora --help` 显示独立命令行 harness；`blora acp --help` 仅说明 ACP over stdin/stdout，没有可见的 permissions/tool allowlist、proposal-only 或 mock 开关。安装包是 GPL-3.0-or-later 的 binary installer；当前没有本地 Node SDK/source 证明 ACP 的工具限制、事件顺序、重连、取消、session 生命周期或无模型 mock 能力。未启动/调用真实 Agent。基于本机证据，当前不允许生产服务启动此 subprocess；需拿到匹配版本源码/协议文档，完成 fake ACP subprocess/权限隔离测试并审查 GPL 后再重评。不要把 CLI 本机存在视为 P2 完成。
 - `ffmpeg`/`ffprobe` 可执行。已生成 160×90、12fps、2 秒合成 H.264/AAC 媒体；通过单视频轨连续片段 PoC 输出 MP4，并用 ffprobe 验证 video/audio 流及约 2 秒时长，统一 Job 能完成并下载产物；带时间线间隙输入会拒绝，任务取消/超时会清理输出。当前另有真实有界分析：只接受服务端 assetId 对应视频，按名义帧率等间隔最多抽样 5 帧，每帧 scale/pad 为 160×90 RGB24，stdout 固定上限；亮度为 gamma-encoded RGB 的 Rec.709 luma 平均后取帧中位数，saturation 为每像素 (max-min)/max 平均后取帧中位数。结论仅是确定性技术代理，VFR/色彩元数据、短场景、感知饱和度均有限制；指标仅进入 Job result/advisory，不自动修改 timeline。渲染 PoC 只证明本机有限子集可行，尚未验证浏览器自动播放、授权真实素材、音画复杂同步、长视频/资源上限、GPU/并发、生产 renderer 决策或编码许可。PoC 固定输出 H.264/AAC 仅作测试，不等于团队批准 codec。
 - 设计参考和 Blora 均涉及 GPL 许可；当前 UI 未复制归档代码/图像。发布前仍需团队审查许可证与分发义务。
@@ -21,7 +21,7 @@
 
 ## 功能组算法 PoC（非共享契约）
 
-`src/core/group-prototypes.js` 提供纯函数：constant speed 反算/时长/数值 atempo factor chain，调用方范围的调色参数规范化，normalized metrics fixture 的 deterministic look recommendation，draft BGM trim/gain/fade envelope，opaque numeric keyframe 插值/单调 curve mapping。API `/api/prototypes/:functionName` 只计算并返回结果、不写 Project/Timeline/revision/audit。主工作台已增加短暂 browser audition：仅连续单视频轨、1×无效果可作 timeline preview；CSS filter 与单独 BGM element 只存在当前页面内，不产生项目 operation。真实浏览器 E2E 未能验证：Playwright 对应 headless shell 缺失，系统 Chrome 在 nobody/default sandbox 下因 crashpad handler 缺 database 启动失败（exit 133）；未下载浏览器、改权限或绕过 sandbox；也未接真实画面分析、正式多轨混音或 renderer。默认范围/阈值是本地示例参数，不等于产品认可值。
+`src/core/group-prototypes.js` 提供纯函数：constant speed 反算/时长/数值 atempo factor chain，调用方范围的调色参数规范化，normalized metrics fixture 的 deterministic look recommendation，draft BGM trim/gain/fade envelope，opaque numeric keyframe 插值/单调 curve mapping。API `/api/prototypes/:functionName` 只计算并返回结果、不写 Project/Timeline/revision/audit。主工作台已增加短暂 browser audition：仅连续单视频轨、1×无效果可作 timeline preview；CSS filter 与单独 BGM element 只存在当前页面内，不产生项目 operation。浏览器 E2E 已于 2026-11-29 跑通：改用 playwright-core（devDependency，无运行时依赖）+ 本机已安装 Chrome channel，headless、默认 sandbox、当前用户运行，不下载浏览器、不改权限、不绕过 sandbox；此前 exit 133 是 nobody 用户下 crashpad 缺可写目录所致，正常用户会话不复现。E2E 覆盖建项目/加轨/undo/redo/上传/加片段/刷新恢复/demo proposal 接受（`npm run test:e2e`）。窄屏与完整可访问性验收仍未做；也未接真实 Agent、正式多轨混音或 renderer。默认范围/阈值是本地示例参数，不等于产品认可值。
 
 ## Advisory review 原型（未应用）
 
@@ -30,3 +30,11 @@ Analyze Job 若结果完整且建议 actionable，会与 Job result 在同一 pr
 ## 原型偏离提示
 
 当前产品 `schemaVersion: 1` 只是本地原型格式；revision history 暂存在项目对象中，Job 为 queued mock，SSE 是一次响应式状态事件回放。必须在批准共享 schema 后写正式 migration/adapter，不可直接将本原型字段宣称为冻结 v1。
+
+## 2026-11-29 工程修复记录（不改变待裁决状态）
+
+- POST /api/jobs 的 validation/idempotency/调度从 `api/app.js` 迁入 `application/job-workflow.js`（错误码/status/检查顺序保持一致，新增 `test/job-workflow.test.js`）。
+- Web 前端按 module-map 拆分完成：`index.html` 仅剩 document shell；样式在 `styles.css`；composition 在 `web/app.js`；共享 state/API/preferences 在 `web/lib/`；五个 feature panel 在 `web/features/`，通过注入 callbacks 操作唯一 project state。服务端静态路由带路径白名单 + webRoot 前缀校验，越界/未知模块返回 404。
+- 修复两个真实缺陷：(1) `core/media.js` 上传中途失败（如超限）时 write stream 未先 destroy/close 即 rm，可能把部分写入的文件残留在媒体目录；现先 destroy、等 close 再删除。(2) 预览占位层/画布溢出会遮挡 transport 按钮点击（E2E 发现）；placeholder 设 pointer-events:none，canvas 加 overflow:hidden。
+- 测试基建：`test/helpers/ffmpeg.js` 统一尊重 FFMPEG_PATH/FFPROBE_PATH，ffmpeg 缺失时相关用例显式 skip 并给出可执行提示（此前报 "Unable to create fixture: undefined"）；health/log 测试改为与实际依赖可用性一致断言。`npm run check` 改为 scripts/check.js 自动发现全部模块。
+- 本机 ffmpeg/ffprobe 曾整体缺失（与 2026-11-26 核验记录不符，环境已变化）；现以 `.tools/`（gitignored）本地二进制 + FFMPEG_PATH/FFPROBE_PATH 恢复全量 68 项单测通过。`.tools` 内二进制来源为 npm @ffmpeg-installer/@ffprobe-installer darwin-x64 包（evermeet tessus 构建，GPL），仅本机开发用，不随产品分发；正式分发许可仍属 P0 第 7 项待裁决。

@@ -9,6 +9,7 @@ import { createMediaService } from '../src/core/media.js';
 import { createProjectStore } from '../src/core/projects.js';
 import { createRenderer } from '../src/core/renderer.js';
 import { createApp } from '../src/api/app.js';
+import { runFfmpeg, ffmpegSkip } from './helpers/ffmpeg.js';
 
 async function makeWorkspace(run) {
   const root = await mkdtemp(path.join(os.tmpdir(), 'bloracut-render-'));
@@ -16,8 +17,7 @@ async function makeWorkspace(run) {
   const renderRoot = path.join(root, 'renders');
   await mkdir(mediaRoot, { recursive: true });
   const sample = path.join(mediaRoot, 'synthetic.mp4');
-  const generated = spawnSync('ffmpeg', ['-hide_banner', '-loglevel', 'error', '-f', 'lavfi', '-i', 'testsrc=size=160x90:rate=12', '-f', 'lavfi', '-i', 'sine=frequency=440:sample_rate=48000', '-t', '2', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', sample], { timeout: 20_000 });
-  if (generated.status !== 0) throw new Error(`Unable to create synthetic fixture: ${generated.stderr}`);
+  runFfmpeg(['-f', 'lavfi', '-i', 'testsrc=size=160x90:rate=12', '-f', 'lavfi', '-i', 'sine=frequency=440:sample_rate=48000', '-t', '2', '-c:v', 'libx264', '-pix_fmt', 'yuv420p', '-c:a', 'aac', sample]);
   try { await run({ root, mediaRoot, renderRoot, sample }); }
   finally { await rm(root, { recursive: true, force: true }); }
 }
@@ -37,7 +37,7 @@ async function makeProject(mediaRoot) {
   return { store, project: clipProject.project, trackId: clipProject.project.timeline.tracks[0].trackId };
 }
 
-test('renders a synthetic single-track A/V sequence and verifies output streams/duration', async () => {
+test('renders a synthetic single-track A/V sequence and verifies output streams/duration', { skip: ffmpegSkip }, async () => {
   await makeWorkspace(async ({ mediaRoot, renderRoot }) => {
     const renderer = createRenderer({ mediaRoot, outputRoot: renderRoot, timeoutMs: 30_000 });
     const { project, trackId } = await makeProject(mediaRoot);
@@ -51,7 +51,7 @@ test('renders a synthetic single-track A/V sequence and verifies output streams/
   });
 });
 
-test('rejects a timeline gap and does not create a renderer output', async () => {
+test('rejects a timeline gap and does not create a renderer output', { skip: ffmpegSkip }, async () => {
   await makeWorkspace(async ({ mediaRoot, renderRoot }) => {
     const renderer = createRenderer({ mediaRoot, outputRoot: renderRoot, timeoutMs: 30_000 });
     const { project, trackId } = await makeProject(mediaRoot);
@@ -61,7 +61,7 @@ test('rejects a timeline gap and does not create a renderer output', async () =>
   });
 });
 
-test('rejects renderer inputs with effects, speed changes or source ranges beyond asset duration', async () => {
+test('rejects renderer inputs with effects, speed changes or source ranges beyond asset duration', { skip: ffmpegSkip }, async () => {
   await makeWorkspace(async ({ mediaRoot, renderRoot }) => {
     const renderer = createRenderer({ mediaRoot, outputRoot: renderRoot });
     const { project, trackId } = await makeProject(mediaRoot);
@@ -77,7 +77,7 @@ test('rejects renderer inputs with effects, speed changes or source ranges beyon
   });
 });
 
-test('unified render Job binds revision and exposes completed artifact via download route', async () => {
+test('unified render Job binds revision and exposes completed artifact via download route', { skip: ffmpegSkip }, async () => {
   await makeWorkspace(async ({ root, mediaRoot, renderRoot }) => {
     const projects = createProjectStore({ filePath: path.join(root, 'projects.json') });
     await projects.ready();
