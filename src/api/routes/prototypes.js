@@ -1,4 +1,9 @@
-import * as groupPrototypes from '../../core/group-prototypes.js';
+import * as speed from '../../core/group-prototypes/speed.js';
+import * as color from '../../core/group-prototypes/color.js';
+import * as music from '../../core/group-prototypes/music.js';
+import * as keyframes from '../../core/group-prototypes/keyframes.js';
+
+const groupPrototypes = { ...speed, ...color, ...music, ...keyframes };
 
 const prototypeFunctions = new Set([
   'estimateConstantSpeedDuration',

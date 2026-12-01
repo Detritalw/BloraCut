@@ -14,7 +14,8 @@
     "backup:verify": "node src/cli/backup.js verify",
     "backup:preview": "node src/cli/backup.js preview",
     "check": "node scripts/check.js",
-    "test:e2e": "node --test test/e2e/workbench.e2e.test.js"
+    "validate": "npm run check && npm test",
+    "test:e2e": "node --test test/e2e/*.e2e.test.js"
   },
   "devDependencies": {
     "playwright-core": "^1.65.1"

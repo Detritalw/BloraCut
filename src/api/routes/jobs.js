@@ -1,5 +1,10 @@
-export function registerJobReadRoutes({ projects, jobRunner, sendJson, sendError }) {
+export function registerJobRoutes({ projects, jobRunner, jobWorkflow, readJson, sendJson, sendError }) {
   return async (request, response, url) => {
+    if (request.method === 'POST' && url.pathname === '/api/jobs') {
+      const body = await readJson(request);
+      const job = await jobWorkflow.submit({ body, idempotencyKey: request.headers['idempotency-key'] });
+      return sendJson(response, 202, { job });
+    }
     if (request.method === 'GET' && url.pathname === '/api/jobs') return sendJson(response, 200, { jobs: projects.listJobs(url.searchParams.get('projectId') ?? undefined) });
     const jobMatch = url.pathname.match(/^\/api\/jobs\/([^/]+)(?:\/(cancel|events))?$/);
     if (jobMatch && request.method === 'GET' && !jobMatch[2]) {

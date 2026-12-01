@@ -5,7 +5,24 @@ import { createBackup, verifyBackup, previewBackup, BackupError } from '../core/
 const [command, argument, extra] = process.argv.slice(2);
 
 function usage() {
-  process.stdout.write('BloraCut local backup tool (no restore support)\n\nUsage:\n  node src/cli/backup.js create <new-destination-directory>\n  node src/cli/backup.js verify <existing-bundle-directory>\n  node src/cli/backup.js preview <existing-bundle-directory>\n\nEnvironment:\n  BLORACUT_DATA_FILE   project store JSON (default ./data/projects.json)\n  BLORACUT_MEDIA_DIR   managed asset directory (default ./data/media)\n  BLORACUT_RENDER_DIR  render output root, excluded from backups (default ./data/renders)\n\nBackup limit defaults: 5000 members, 2 GiB per media file, 32 MiB project store, 4 GiB total, 1 MiB manifest.\nStop BloraCut before backup. This tool verifies backups but does not restore or overwrite live data.\n');
+  const lines = [
+    'BloraCut local backup tool (no restore support)',
+    '',
+    'Usage:',
+    '  node src/cli/backup.js create <new-destination-directory>',
+    '  node src/cli/backup.js verify <existing-bundle-directory>',
+    '  node src/cli/backup.js preview <existing-bundle-directory>',
+    '',
+    'Environment:',
+    '  BLORACUT_DATA_FILE   project store JSON (default ./data/projects.json)',
+    '  BLORACUT_MEDIA_DIR   managed asset directory (default ./data/media)',
+    '  BLORACUT_RENDER_DIR  render output root, excluded from backups (default ./data/renders)',
+    '',
+    'Backup limit defaults: 5000 members, 2 GiB per media file, 32 MiB project store, 4 GiB total, 1 MiB manifest.',
+    'Stop BloraCut before backup. This tool verifies backups but does not restore or overwrite live data.',
+    '',
+  ];
+  process.stdout.write(lines.join('\n'));
 }
 
 if (!command || command === '--help' || command === '-h') usage();

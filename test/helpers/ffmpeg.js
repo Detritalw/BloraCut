@@ -6,8 +6,19 @@ import { spawnSync } from 'node:child_process';
 export const ffmpegBinary = process.env.FFMPEG_PATH ?? 'ffmpeg';
 
 export function ffmpegAvailable() {
-  const probe = spawnSync(ffmpegBinary, ['-version'], { timeout: 5_000 });
-  return probe.status === 0;
+  const version = spawnSync(ffmpegBinary, ['-version'], { timeout: 5_000 });
+  return version.status === 0;
+}
+
+export function h264EncoderAvailable() {
+  return availableEncoders().includes('libx264');
+}
+
+export function availableEncoders() {
+  if (!ffmpegAvailable()) return [];
+  const encoders = spawnSync(ffmpegBinary, ['-hide_banner', '-encoders'], { timeout: 5_000, encoding: 'utf8' });
+  if (encoders.status !== 0) return [];
+  return [...encoders.stdout.matchAll(/^\s+V\S*\s+(\S+)/gm)].map((match) => match[1]);
 }
 
 export function runFfmpeg(args, { timeout = 20_000 } = {}) {
@@ -22,4 +33,4 @@ export function runFfmpeg(args, { timeout = 20_000 } = {}) {
 }
 
 // node:test skip option helper: media-dependent suites use { skip: ffmpegSkip }
-export const ffmpegSkip = ffmpegAvailable() ? false : 'ffmpeg unavailable; install it or set FFMPEG_PATH';
+export const ffmpegSkip = h264EncoderAvailable() ? false : 'FFmpeg unavailable or missing libx264; install an H.264-enabled build or set FFMPEG_PATH';

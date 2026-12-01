@@ -1,0 +1,53 @@
+#exportDialog {
+  width: min(720px, calc(100vw - 32px));
+  max-height: calc(100dvh - 40px);
+  padding: 0;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  background: var(--panel);
+  color: var(--text);
+  overflow: auto;
+}
+
+#exportDialog::backdrop {
+  background: #050705b8;
+  backdrop-filter: blur(3px);
+}
+
+.dialog-head {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 12px 16px;
+  background: var(--glass);
+  backdrop-filter: blur(12px);
+  border-bottom: 1px solid var(--line);
+}
+
+.dialog-body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  padding: 16px;
+}
+
+.dialog-body label {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+#exportVideo {
+  width: 100%;
+  max-height: 46dvh;
+  border-radius: 10px;
+  border: 1px solid var(--line);
+  background: #050705;
+}
+
+#exportError:empty {
+  display: none;
+}

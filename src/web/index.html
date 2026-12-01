@@ -4,32 +4,30 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111513"><title>BloraCut 工作台</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d241f'/%3E%3Cpath d='M9 8h9a5 5 0 0 1 0 10H9zm0 10h10a5 5 0 0 1 0 10H9z' fill='%239ad7b1'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/features/export.css">
 </head>
 <body>
-<header class="topbar"><div class="brand">BloraCut</div><button id="projectPicker" type="button" aria-label="选择项目">选择项目</button><div class="project-name" id="projectName">未打开项目</div><div class="spacer"></div><nav class="sheet-nav" aria-label="工作区面板"><button type="button" data-panel="assets">素材</button><button type="button" data-panel="agent">Agent</button></nav><span class="status" id="saveStatus" role="status">就绪</span><button id="resetLayout" type="button" title="恢复默认面板尺寸与折叠状态">重置布局</button><button id="openExport" type="button">导出</button><button id="newProject" type="button">新建</button></header>
+<header class="topbar">
+<div class="brand">BloraCut</div>
+<button id="projectPicker" type="button" aria-label="选择项目">选择项目</button>
+<div class="project-name" id="projectName">未打开项目</div>
+<div class="spacer"></div>
+<nav class="sheet-nav" aria-label="工作区面板"><button type="button" data-panel="assets">素材</button><button type="button" data-panel="agent">Agent</button></nav>
+<span class="status" id="saveStatus" role="status">就绪</span>
+<button id="resetLayout" type="button" title="恢复默认面板尺寸与折叠状态">重置布局</button>
+<button id="openExport" type="button">导出</button>
+<button id="newProject" type="button">新建</button>
+</header>
 <main class="shell" id="shell">
-<section class="panel asset-panel" aria-labelledby="assetsTitle"><div class="panel-head"><h1 id="assetsTitle">项目与素材</h1><label class="upload-button" for="fileInput">导入媒体</label><input id="fileInput" type="file" accept="video/mp4,video/quicktime,video/webm,video/x-matroska,audio/mpeg,audio/wav,audio/mp4,audio/ogg,.mp4,.mov,.webm,.mkv,.mp3,.wav,.m4a,.ogg" hidden></div><div class="asset-content"><div class="eyebrow">项目</div><div id="projectList" class="project-list"></div><div class="eyebrow" style="margin-top:18px">媒体库 · 上传至本机应用</div><div id="assetList" class="asset-list"></div><div id="assetEmpty" class="empty"><strong>暂无素材</strong>上传媒体到本机私有目录；单个文件最大 100 MiB。</div></div></section>
-<section class="panel preview" aria-labelledby="previewTitle"><div class="panel-head"><h1 id="previewTitle">预览与编辑</h1><span id="previewState" class="eyebrow">选择时间线片段后可试听</span><span id="analysisStatus" class="eyebrow" role="status"></span></div><div class="canvas"><div class="frame" id="previewFrame"><video id="timelineVideo" controls playsinline preload="metadata" aria-label="时间线预览播放器"></video><div id="previewPlaceholder"><strong>预览画布</strong>时间线试听仅支持连续、单视频轨、1× 无效果片段。</div></div></div><div class="transport"><button id="timelinePlay" type="button" disabled aria-label="播放时间线">▶ 播放</button><button id="timelinePause" type="button" disabled aria-label="暂停时间线">暂停</button><span id="playhead">00:00.0</span><input id="playheadSeek" type="range" min="0" max="0" step="0.05" value="0" aria-label="时间线播放头" disabled><span class="spacer"></span><button id="resetPreview" type="button">重置预览</button><button id="addVideoTrack" type="button">＋视频轨</button><button id="addAudioTrack" type="button">＋音频轨</button></div><div class="preview-drafts"><details><summary>临时调色试听（不保存/不导出）</summary><label>亮度<input id="previewBrightness" type="range" min="0.5" max="1.5" step="0.01" value="1"></label><label>对比度<input id="previewContrast" type="range" min="0.5" max="1.5" step="0.01" value="1"></label><label>饱和度<input id="previewSaturation" type="range" min="0" max="2" step="0.01" value="1"></label><button id="applyPreviewColor" type="button">应用到浏览器预览</button><button id="resetPreviewColor" type="button">重置滤镜</button><p>浏览器 CSS 近似效果，只影响当前预览；不属于正式 Effect 或导出结果。</p></details><details><summary>BGM 同步试听（临时，不保存/不混音导出）</summary><label for="bgmAsset">已导入音频</label><select id="bgmAsset"><option value="">选择音频素材</option></select><label>源入点秒<input id="bgmSourceIn" type="number" min="0" step="0.1" value="0"></label><label>源出点秒<input id="bgmSourceOut" type="number" min="0.1" step="0.1" value="10"></label><label>时间线起点秒<input id="bgmTimelineStart" type="number" min="0" step="0.1" value="0"></label><label>音量<input id="bgmVolume" type="range" min="0" max="1" step="0.01" value="0.6"></label><label>淡入秒数<input id="bgmFadeIn" type="number" min="0" step="0.1" value="1"></label><label>淡出秒数<input id="bgmFadeOut" type="number" min="0" step="0.1" value="1"></label><button id="startBgm" type="button">开始同步试听</button><button id="stopBgm" type="button">停止试听</button><audio id="bgmAudio" preload="none"></audio><p>使用浏览器独立音频元素跟随时间线近似同步；不代表采样级同步或正式混音。</p></details></div></section>
-<section class="panel agent" aria-labelledby="agentTitle"><div class="panel-head"><h1 id="agentTitle">Agent 对话与提案</h1><span class="eyebrow">PoC 未完成</span></div><div class="agent-content"><div class="agent-note">Blora Agent 尚未接入。这里运行的是确定性演示提案，不调用模型；只有你显式接受后才会更新 revision。</div><label for="prompt">演示修改请求</label><textarea class="agent-input" id="prompt" placeholder="例如：把这个片段缩短一些……"></textarea><button id="createProposal" type="button">生成审核提案</button><div id="proposalReview" hidden></div><label for="analysisAsset">画面分析素材</label><select id="analysisAsset"><option value="">选择视频素材</option></select><button id="analyzeAsset" type="button">分析抽样帧并生成建议</button><button id="cancelAnalysis" type="button" disabled>取消分析</button><div id="jobStatus" role="status" class="eyebrow"></div><div id="analysisResult" class="agent-note" hidden></div><details><summary>功能组纯逻辑 PoC（不修改项目）</summary><div class="agent-note">以下是演示参数/算法，不代表已批准的时间单位、效果或混音契约，也不会写入 revision。</div><label for="speedTarget">目标时长秒数</label><input id="speedTarget" type="number" min="0.1" step="0.1" value="4"><button id="runSpeed" type="button">计算常量变速</button><label for="colorBrightness">亮度指标（0–1 demo）</label><input id="colorBrightness" type="number" min="0" max="1" step="0.01" value="0.25"><button id="runLook" type="button">生成解释建议</button><label for="musicVolume">BGM 音量（0–1 demo）</label><input id="musicVolume" type="number" min="0" max="1" step="0.01" value="0.8"><button id="runMusic" type="button">校验淡入淡出参数</button><label for="keyframeTime">关键帧求值时间（opaque demo unit）</label><input id="keyframeTime" type="number" step="0.1" value="1"><button id="runKeyframe" type="button">线性插值 PoC</button><pre id="prototypeResult" class="agent-note" aria-live="polite"></pre></details></div></section>
-<section class="panel timeline" aria-labelledby="timelineTitle"><div class="panel-head"><h1 id="timelineTitle">时间线</h1><div><span class="eyebrow" id="revision">Revision —</span> <button id="undo" type="button" disabled aria-label="撤销">撤销</button> <button id="redo" type="button" disabled aria-label="重做">重做</button></div></div><div class="timeline-body"><div class="ruler"><span>00:00</span><span>00:05</span><span>00:10</span><span>00:15</span><span>00:20</span><span>00:25</span></div><div id="tracks"><div id="timelinePlayhead" class="timeline-playhead"></div></div></div></section>
+{{ASSETS_PANEL}}
+{{PREVIEW_PANEL}}
+{{AGENT_PANEL}}
+{{TIMELINE_PANEL}}
 </main>
-<div id="assetHandle" class="resize-handle resize-horizontal" role="separator" aria-label="调整素材栏宽度" aria-orientation="vertical" tabindex="0" style="left:260px"></div><div id="timelineHandle" class="resize-handle resize-timeline" role="separator" aria-label="调整时间线高度" aria-orientation="horizontal" tabindex="0" style="bottom:240px"></div>
+<div id="assetHandle" class="resize-handle resize-horizontal" role="separator" aria-label="调整素材栏宽度" aria-orientation="vertical" tabindex="0" style="left:260px"></div>
+<div id="timelineHandle" class="resize-handle resize-timeline" role="separator" aria-label="调整时间线高度" aria-orientation="horizontal" tabindex="0" style="bottom:240px"></div>
 <p class="error" id="errorMessage" role="alert" style="position:fixed;left:12px;bottom:2px"></p>
-<dialog id="exportDialog" aria-labelledby="exportTitle">
-<header class="dialog-head"><h2 id="exportTitle">导出成片</h2><button id="closeExport" type="button" aria-label="关闭导出面板">关闭</button></header>
-<div class="dialog-body">
-<div class="agent-note" id="exportScope">当前 PoC 渲染器只支持一条连续、无空隙、1× 无特效的视频轨，并输出 H.264/AAC MP4；这不是已批准的正式导出管线。</div>
-<label for="exportTrack">导出轨道</label>
-<select id="exportTrack"></select>
-<div class="form-row"><button id="startExport" type="button">开始导出</button><button id="cancelExport" type="button" disabled>取消导出</button></div>
-<div id="exportStatus" class="eyebrow" role="status"></div>
-<p class="error" id="exportError" role="alert"></p>
-<div id="exportResult" hidden>
-<video id="exportVideo" controls playsinline preload="metadata" aria-label="导出成片预览"></video>
-<div class="form-row"><a id="exportDownload" class="button-link" href="" download>下载 MP4</a><span id="exportMeta" class="eyebrow"></span></div>
-</div>
-</div>
-</dialog>
+{{EXPORT_PANEL}}
 <script type="module" src="/app.js"></script>
 </body>
 </html>

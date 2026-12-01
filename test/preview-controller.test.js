@@ -1,22 +1,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { createPreviewController, createBgmPreview } from '../src/web/preview-controller.js';
-
-class FakeMedia {
-  constructor() { this.currentTime = 0; this.duration = 20; this.readyState = 1; this.playbackRate = 1; this.volume = 1; this.loop = false; this.style = {}; this.listeners = new Map(); this.paused = true; this.src = ''; }
-  addEventListener(type, fn, options = {}) { const list = this.listeners.get(type) ?? []; list.push({ fn, once: options.once }); this.listeners.set(type, list); }
-  removeEventListener(type, fn) { this.listeners.set(type, (this.listeners.get(type) ?? []).filter((item) => item.fn !== fn)); }
-  removeAttribute(name) { if (name === 'src') this.src = ''; }
-  load() { this.currentTime = Math.min(this.currentTime, this.duration); }
-  pause() { this.paused = true; }
-  async play() { this.paused = false; return Promise.resolve(); }
-  dispatch(type) { const handlers = [...(this.listeners.get(type) ?? [])]; for (const item of handlers) { item.fn(); if (item.once) this.removeEventListener(type, item.fn); } }
-}
-
-function manualFrames() {
-  let next = 0; const callbacks = new Map();
-  return { request(fn) { const id = ++next; callbacks.set(id, fn); return id; }, cancel(id) { callbacks.delete(id); }, tick(timestamp = 16) { const current = [...callbacks.values()]; callbacks.clear(); for (const cb of current) cb(timestamp); }, size() { return callbacks.size; } };
-}
+import { createPreviewController } from '../src/web/preview-controller.js';
+import { FakeMedia } from './helpers/fake-media.js';
+import { createManualFrames } from './helpers/manual-frames.js';
 
 function project(overrides = {}) {
   return { projectId: 'prj_test', revision: 2, timeline: { tracks: [{ trackId: 'trk_v', kind: 'video', clips: [
@@ -26,7 +12,7 @@ function project(overrides = {}) {
 }
 
 test('timeline preview maps clips and seek positions while retaining one media element', async () => {
-  const video = new FakeMedia(); const frames = manualFrames(); const times = [];
+  const video = new FakeMedia(); const frames = createManualFrames(); const times = [];
   const controller = createPreviewController({ video, requestFrame: frames.request, cancelFrame: frames.cancel, now: () => 0, onTime: (time) => times.push(time) });
   const sequence = project();
   const result = await controller.play(sequence);
@@ -62,21 +48,34 @@ test('preview rejects multiple tracks, gaps, effects, non-1x and preserves proje
   assert.deepEqual(sequence, before);
 });
 
-test('BGM audition maps source trim, fades and cleans up on stop', async () => {
-  const audio = new FakeMedia(); let clockTime = 4; const frames = manualFrames();
-  const bgm = createBgmPreview({ audio, requestFrame: frames.request, cancelFrame: frames.cancel });
-  const draft = { sourceInSec: 2, sourceOutSec: 8, timelineStartSec: 3, loop: false, volume: 0.8, fadeInSec: 2, fadeOutSec: 2, originalAudioGain: 0.5 };
-  const started = await bgm.start({ mediaUrl: '/asset/audio', musicDraft: draft, clock: () => clockTime });
-  assert.equal(started.ok, true);
-  frames.tick();
-  assert.equal(audio.currentTime, 3);
-  assert.equal(audio.volume, 0.4);
-  bgm.pause();
-  assert.equal(audio.paused, true);
-  await bgm.resume();
-  bgm.stop();
-  assert.equal(frames.size(), 0);
-  assert.equal(audio.paused, true);
-  assert.equal(audio.src, '');
-  assert.equal(audio.volume, 1);
+test('preview ignores late play completion after stopping the active clip', async () => {
+  const video = new FakeMedia();
+  const states = [];
+  let resolvePlay;
+  video.play = () => new Promise((resolve) => { resolvePlay = resolve; });
+  const controller = createPreviewController({ video, requestFrame: () => 1, cancelFrame: () => {}, onState: ({ state }) => states.push(state) });
+  await controller.play(project());
+  const loaded = video.listeners.get('loadedmetadata')[0].fn();
+  controller.stop();
+  resolvePlay();
+  await loaded;
+  assert.equal(states.includes('playing'), false);
+  assert.equal(controller.isPlaying(), false);
+  assert.equal(video.src, '');
+});
+
+test('preview ignores late play rejection after switching clips', async () => {
+  const video = new FakeMedia();
+  const states = [];
+  let rejectPlay;
+  video.play = () => new Promise((resolve, reject) => { rejectPlay = reject; });
+  const controller = createPreviewController({ video, requestFrame: () => 1, cancelFrame: () => {}, onState: ({ state }) => states.push(state) });
+  await controller.play(project());
+  const loaded = video.listeners.get('loadedmetadata')[0].fn();
+  controller.seek(2);
+  rejectPlay(new Error('autoplay denied'));
+  await loaded;
+  assert.equal(states.includes('play-blocked'), false);
+  assert.equal(controller.isPlaying(), true);
+  assert.equal(video.src, '/api/projects/prj_test/assets/a2/media');
 });

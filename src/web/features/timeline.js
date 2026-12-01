@@ -1,15 +1,15 @@
 // Timeline panel (module-map: Web features/timeline).
 // Pure rendering + operation dispatch through the single project state.
-import { $, esc } from '../lib/dom.js';
+import { $ } from '../lib/query.js';
+import { renderTimeline as renderTimelineMarkup } from '../timeline/presenter.js';
 
 export function mountTimelinePanel({ api, getProject, setProject, mutateProject, report, openProject, previewController }) {
   function renderTimeline() {
     const activeProject = getProject();
     if (!activeProject) return;
-    const tracks = activeProject.timeline.tracks ?? [];
     // Clips are absolutely positioned at their true timeline offset (12px/s,
     // same scale as the ruler and playhead) so gaps/overlaps render honestly.
-    $('#tracks').innerHTML = '<div id="timelinePlayhead" class="timeline-playhead"></div>' + (tracks.length ? tracks.map((track) => { const extent = Math.max(400, ...track.clips.map((clip) => { const seconds = clip.sourceOutSec === null ? 5 : (clip.sourceOutSec - clip.sourceInSec) / (clip.speed?.rate ?? 1); return (clip.timelineStartSec + seconds) * 12 + 60; })); return `<div class="track" style="min-width:${Math.ceil(extent + 87)}px"><span class="track-label">${esc(track.name)}</span>${track.clips.length ? track.clips.map((clip) => { const asset = activeProject.assets.find((item) => item.assetId === clip.assetId); const duration = clip.sourceOutSec === null ? 5 : Math.max(.25, (clip.sourceOutSec - clip.sourceInSec) / (clip.speed?.rate ?? 1)); return `<div class="clip" data-preview-clip="${esc(clip.clipId)}" title="${esc(asset?.displayName ?? clip.assetId)} · ${clip.timelineStartSec}s" style="left:${87 + clip.timelineStartSec * 12}px;width:${Math.max(48, duration * 12)}px"><span>${esc(asset?.displayName ?? '素材')}</span><button type="button" data-move-clip="${esc(clip.clipId)}" aria-label="向后移动片段">→</button><button type="button" data-remove-clip="${esc(clip.clipId)}" aria-label="删除片段">×</button></div>` }).join('') : '<div class="track-empty">从左侧素材库登记后添加片段</div>'}</div>`; }).join('') : '<div class="empty">添加视频或音频轨道开始编辑</div>');
+    $('#tracks').innerHTML = renderTimelineMarkup(activeProject);
     document.querySelectorAll('[data-preview-clip]').forEach((element) => {
       element.tabIndex = 0;
       element.setAttribute('role', 'button');

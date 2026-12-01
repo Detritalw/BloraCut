@@ -1,9 +1,12 @@
 // Preview panel (module-map: Web features/preview).
 // Owns preview-only state (CSS filter, BGM audition); never persists it.
-import { $ } from '../lib/dom.js';
+import { $ } from '../lib/query.js';
 
 export function mountPreviewPanel({ api, getProject, report, previewController, bgmPreview, timelineVideo }) {
   const PLACEHOLDER = '<strong>预览画布</strong>选择时间线视频片段后可播放。';
+  timelineVideo.addEventListener('pause', () => bgmPreview.pause());
+  timelineVideo.addEventListener('play', () => bgmPreview.resume());
+  timelineVideo.addEventListener('seeked', () => bgmPreview.seek());
 
   function resetPreview({ keepPlaceholder = false } = {}) {
     previewController.stop();

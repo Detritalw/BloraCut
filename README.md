@@ -64,14 +64,19 @@ P0 本机工具核验及尚未裁决事项见 [`docs/decisions.md`](docs/decisio
 ```sh
 npm test          # 单元/API 测试（node:test，无第三方运行时依赖）
 npm run check     # scripts/check.js 自动发现全部 src/test/scripts 模块做语法门禁
+npm run validate  # 合并门禁：check + 完整 node:test 套件
 npm run test:e2e  # 浏览器 E2E（devDependency playwright-core + 本机 Chrome，不下载浏览器）
 ```
 
-媒体相关测试尊重 `FFMPEG_PATH`/`FFPROBE_PATH`；ffmpeg 缺失时显式 skip 并提示安装，不会误报失败。测试覆盖 API 纵向项目/素材/时间线/撤销/mock Job/proposal 流程、磁盘重载、revision 冲突、Job 幂等/状态/重启恢复、POST Job workflow、合成媒体上传/探测/Range、FFmpeg 合成渲染 PoC 和产物下载、Web 拆分后的静态服务/模块边界，以及浏览器 E2E 主流程（含导出/取消/产物下载）。仍缺授权真实素材端到端验收、完整可访问性验收以及正式 renderer/codec 决策。
+GitHub Actions 会在 Pull Request 和 `main` push 上运行 `npm run validate`；该 CI 不把依赖本机 Chrome/FFmpeg 的 E2E 环境跳过计作成功验收。
+
+媒体相关测试尊重 `FFMPEG_PATH`/`FFPROBE_PATH`；缺少 FFmpeg/libx264 时对应测试会显式 skip，不会误报失败。`npm run validate` 包含 node:test 的集成/API 与模块边界套件；浏览器 E2E 由 `npm run test:e2e` 单独运行，依赖 `playwright-core`、本机 Chrome、FFmpeg，缺少依赖时会 skip。E2E skip 不算真实媒体验收通过；交付报告需区分通过、失败与跳过。仍缺授权真实素材端到端验收、完整可访问性验收以及正式 renderer/codec 决策。
 
 ## 代码模块地图（便于组内认领）
 
-模块职责、依赖方向和owner约定见 [`docs/module-map.md`](docs/module-map.md)。当前API已拆成HTTP helpers、prototypes/projects/assets/reviews/jobs route groups、独立Job runner（`src/application/job-runner.js`）与 POST Job workflow（`src/application/job-workflow.js`，validation/idempotency/调度）；Timeline/Asset纯变换位于 `src/core/projects/domain.js`，store facade依然是唯一写入/事务队列。`src/api/app.js` 是composition root。核心 store 的 serialized mutation/persistence尚集中在 `src/core/projects.js`，这是revision/advisory/job事务边界，不能由多个小store并行取代。备份逻辑在 `src/core/backup.js` 作为安全自包含模块，尚未为行数而拆。Web已按 module-map 拆分：`index.html` 是document shell，样式在 `styles.css`，composition/唯一project state在 `web/app.js` + `web/lib/`，六个feature panel在 `web/features/`（assets/timeline/preview/analysis-review/export/layout，互相不import，preview-only状态不落盘）。
+模块职责、依赖方向、owner 与任务认领边界以 [`docs/module-map.md`](docs/module-map.md) 为准，避免在 README 复制易过期的文件清单。架构采用单一 Node 服务 composition root、分组 API routes、Application Job workflow/worker、Core domain modules，以及由唯一 ProjectStore mutation queue 保证原子性的 Project operations；浏览器按 panel、controller、composition 与唯一 Project state owner 拆分。新增或拆分模块时同步维护 module map、邻近测试和适用的静态资源 catalog；`npm run check` 会自动发现 JS 模块，并约束文件行数和单行宽度。
+
+仓库具备模块级 owner 映射、边界门禁与 PR 协作记录模板，便于多人分工编辑；这不等于已实现多人身份/租户协作，也不证明真实并行冲突率已经下降。并行样本、范围重叠及冲突解决耗时仅按 [`docs/collaboration-log.md`](docs/collaboration-log.md) 中的实际观察周期报告；没有并行样本时不得宣称零冲突。
 
 ## 多人协作与许可约定
 

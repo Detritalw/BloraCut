@@ -1,6 +1,6 @@
 // Layout panel sizes & responsive sheet navigation (module-map: Web features/layout).
 // Local-machine preferences only; never touches project state.
-import { $ } from '../lib/dom.js';
+import { $ } from '../lib/query.js';
 
 export function mountLayout({ setPreference, getPreference, resetPreferences }) {
   const shell = $('#shell');
