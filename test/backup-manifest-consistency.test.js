@@ -7,22 +7,23 @@ const document = {
   projects: [{
     projectId: 'prj_one',
     assets: [
-      { assetId: 'ast_video', storageName: 'ast_1234.mp4' },
-      { assetId: 'ast_missing' },
+      { assetId: 'ast_1234', kind: 'video', status: 'ready', storageName: 'ast_1234.mp4' },
+      { assetId: 'ast_missing', kind: 'video', status: 'registered' },
     ],
+    timeline: { tracks: [] },
   }],
 };
 
 const manifest = {
   assets: [
-    { projectId: 'prj_one', assetId: 'ast_video', storageName: 'ast_1234.mp4', status: 'referenced' },
+    { projectId: 'prj_one', assetId: 'ast_1234', storageName: 'ast_1234.mp4', status: 'referenced' },
     { projectId: 'prj_one', assetId: 'ast_missing', status: 'unresolved-metadata-only' },
   ],
   files: [{
     path: 'media/ast_1234.mp4',
     category: 'media',
     projectId: 'prj_one',
-    assetId: 'ast_video',
+    assetId: 'ast_1234',
     storageName: 'ast_1234.mp4',
   }],
 };

@@ -19,6 +19,13 @@ test('job creation honors project-scoped idempotency keys and lifecycle transiti
   });
 });
 
+test('store rejects jobs for missing projects without persisting them', async () => {
+  await withProjectStore(async (store) => {
+    assert.deepEqual(await store.createJob({ projectId: 'prj_missing', kind: 'render' }), { error: 'PROJECT_NOT_FOUND' });
+    assert.deepEqual(store.listJobs(), []);
+  });
+});
+
 test('running jobs become failed with a sequenced event after store restart', async () => {
   await withProjectStore(async (store, filePath) => {
     const project = await store.create({ name: 'restart job' });

@@ -19,3 +19,27 @@ test('asset deletion checks timeline references inside the shared Store mutation
     assert.equal(removed.asset.assetId, asset.assetId);
   });
 });
+
+test('invalid asset metadata is rejected without changing the project', async () => {
+  await withProjectStore(async (store) => {
+    const project = await store.create({ name: 'Asset validation' });
+    const before = store.get(project.projectId);
+    const invalidInputs = [null, [], { kind: 'video', displayName: 42 }, { kind: 'video', displayName: '  ' }, { kind: 'image', displayName: 'still.png', durationSec: 0 }];
+
+    for (const input of invalidInputs) {
+      assert.deepEqual(await store.addAsset(project.projectId, input), { error: 'INVALID_ASSET' });
+      assert.deepEqual(store.get(project.projectId), before);
+    }
+
+    assert.deepEqual(await store.addImportedAsset(project.projectId, { assetId: 'ast_bad', kind: 'video' }), { error: 'INVALID_ASSET' });
+    assert.deepEqual(store.get(project.projectId), before);
+
+    const media = { assetId: 'ast_1234-abcd', kind: 'video', displayName: 'clip.mp4', status: 'ready', durationSec: 3, byteSize: 120, mimeType: 'video/mp4', streams: [], storageName: 'ast_other.mp4' };
+    assert.deepEqual(await store.addImportedAsset(project.projectId, media), { error: 'INVALID_ASSET' });
+    assert.deepEqual(store.get(project.projectId), before);
+
+    const imported = await store.addImportedAsset(project.projectId, { ...media, storageName: `${media.assetId}.mp4` });
+    assert.equal(imported.assetId, media.assetId);
+    assert.deepEqual(await store.addImportedAsset(project.projectId, { ...media, storageName: `${media.assetId}.mp4` }), { error: 'INVALID_ASSET' });
+  });
+});

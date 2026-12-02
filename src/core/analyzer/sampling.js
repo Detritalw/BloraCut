@@ -7,6 +7,9 @@ export const BYTES_PER_SAMPLE = WIDTH * HEIGHT * 3;
 export const MAX_OUTPUT_BYTES = SAMPLE_COUNT * BYTES_PER_SAMPLE;
 
 export function median(values) {
+  if (!Array.isArray(values) || values.length === 0 || values.some((value) => !Number.isFinite(value))) {
+    throw new AnalysisError('INVALID_METRICS', '无法对空值或无效指标计算中位数。');
+  }
   const ordered = [...values].sort((a, b) => a - b);
   const middle = Math.floor(ordered.length / 2);
   return ordered.length % 2 ? ordered[middle] : (ordered[middle - 1] + ordered[middle]) / 2;
@@ -31,6 +34,9 @@ export function measureRgb24(buffer, width = WIDTH, height = HEIGHT) {
 }
 
 export function sampleFrameIndexes(durationSec, frameRate) {
+  if (!Number.isFinite(durationSec) || durationSec <= 0 || !Number.isFinite(frameRate) || frameRate <= 0) {
+    throw new AnalysisError('INVALID_SAMPLING_INPUT', '抽样时长和帧率必须是正的有限数值。');
+  }
   const nominalFrames = Math.max(1, Math.floor(durationSec * frameRate));
   const count = Math.min(SAMPLE_COUNT, nominalFrames);
   if (count === 1) return [Math.floor(nominalFrames / 2)];

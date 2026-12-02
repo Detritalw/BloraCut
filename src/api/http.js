@@ -12,6 +12,19 @@ export function sendError(response, status, code, message, details) {
   return sendJson(response, status, { error: { code, message, ...(details ? { details } : {}) } });
 }
 
+export function decodeRouteParameter(value) {
+  try {
+    const decoded = decodeURIComponent(value);
+    if (!decoded || decoded.includes('/') || decoded.includes('\0')) throw new TypeError('Invalid route parameter');
+    return decoded;
+  } catch {
+    throw Object.assign(new Error('路径参数编码无效。'), {
+      status: 400,
+      code: 'INVALID_PATH_PARAMETER',
+    });
+  }
+}
+
 export async function readJson(request, { maxBytes = 16_384 } = {}) {
   const contentType = request.headers['content-type'] ?? '';
   if (!contentType.toLowerCase().includes('application/json')) throw Object.assign(new Error('Content-Type 必须为 application/json'), { status: 415, code: 'UNSUPPORTED_CONTENT_TYPE' });

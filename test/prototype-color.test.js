@@ -32,5 +32,6 @@ test('metrics validation and recommendations are deterministic and advisory-only
   assert.ok(first.reasons.length >= 2);
   assert.deepEqual(metrics, before);
   assert.equal(recommendLook({ brightness: 0.5 }).actionable, false);
+  assert.equal(recommendLook({ brightness: 0.2, saturation: 0.5, contrast: 0.5, temperature: 0 }).actionable, true);
   assert.equal(recommendLook({ brightness: 0.2, saturation: 0.1, contrast: 0.5, temperature: 0 }, { lowBrightness: Infinity }).ok, false);
 });

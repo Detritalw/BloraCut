@@ -54,6 +54,36 @@ test('detects source mutation during snapshot and removes partial bundle', async
   });
 });
 
+test('cleans the staging directory when a backup output stream fails to open', async () => {
+  await withBackupFixture(async (fixture) => {
+    const destination = path.join(fixture.outputParent, 'write-failure');
+    await assert.rejects(createBackup({
+      ...backupOptions(fixture, destination),
+      onCopy: () => rm(path.join(destination, 'media'), { recursive: true, force: true }),
+    }));
+    assert.equal(await lstat(destination).then(() => true, () => false), false);
+    assert.deepEqual(await readdir(fixture.outputParent), []);
+  });
+});
+
+test('does not remove a destination replaced while backup is staging', async () => {
+  await withBackupFixture(async (fixture) => {
+    const destination = path.join(fixture.outputParent, 'replaced');
+    const outside = path.join(fixture.root, 'outside');
+    await mkdir(outside);
+    await assert.rejects(createBackup({
+      ...backupOptions(fixture, destination),
+      onCopy: async () => {
+        await rm(destination, { recursive: true });
+        await symlink(outside, destination);
+        throw new Error('stop backup');
+      },
+    }), /stop backup/);
+    assert.equal((await lstat(destination)).isSymbolicLink(), true);
+    assert.deepEqual(await readdir(outside), []);
+  });
+});
+
 test('rejects symlinked referenced media before creating a bundle', async () => {
   await withBackupFixture(async (fixture) => {
     const elsewhere = path.join(fixture.root, 'outside.mp4');
@@ -63,5 +93,18 @@ test('rejects symlinked referenced media before creating a bundle', async () => 
     const destination = path.join(fixture.outputParent, 'symlink');
     await assert.rejects(createBackup(backupOptions(fixture, destination)), { code: 'UNSAFE_MEDIA_ENTRY' });
     assert.equal(await lstat(destination).then(() => true, () => false), false);
+  });
+});
+
+test('refuses stores that violate the Project persistence schema', async () => {
+  await withBackupFixture(async (fixture) => {
+    const store = JSON.parse(await readFile(fixture.dataFile, 'utf8'));
+    store.projects[0].timeline.tracks = [{ trackId: 'trk_duplicate', kind: 'other', clips: [] }];
+    await writeFile(fixture.dataFile, JSON.stringify(store));
+    const destination = path.join(fixture.outputParent, 'invalid-store');
+
+    await assert.rejects(createBackup(backupOptions(fixture, destination)), { code: 'INVALID_STORE' });
+    assert.equal(await lstat(destination).then(() => true, () => false), false);
+    assert.deepEqual(await readdir(fixture.outputParent), []);
   });
 });

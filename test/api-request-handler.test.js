@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { EventEmitter } from 'node:events';
 import { createRequestHandler } from '../src/api/request-handler.js';
+import { decodeRouteParameter } from '../src/api/http.js';
 
 function response() {
   const events = new EventEmitter();
@@ -57,4 +58,11 @@ test('request handler returns explicit client errors as structured JSON', async 
   await handler({ method: 'POST', url: '/api/test' }, result);
   assert.equal(result.statusCode, 422);
   assert.deepEqual(JSON.parse(result.body), { error: { code: 'INVALID_INPUT', message: 'bad input' } });
+});
+
+test('route parameter decoder accepts complete identifiers and rejects malformed or segmented values', () => {
+  assert.equal(decodeRouteParameter('job_abc-123'), 'job_abc-123');
+  for (const value of ['', '%', '%2F', 'a%2Fb', '%00']) {
+    assert.throws(() => decodeRouteParameter(value), { status: 400, code: 'INVALID_PATH_PARAMETER' });
+  }
 });

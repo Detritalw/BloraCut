@@ -29,6 +29,9 @@ export function createJobWorkflow({ projects, jobRunner }) {
     }
     const jobInput = body.kind === 'render' ? { revision: body.revision, trackId: body.trackId } : body.kind === 'analyze' ? { assetId: body.assetId, baseRevision: analysisProject.revision, methodVersion: 'rgb24-sampled-v1' } : {};
     const job = await projects.createJob({ projectId: body.projectId, kind: body.kind, idempotencyKey, input: jobInput });
+    if (job?.error === 'IDEMPOTENCY_KEY_CONFLICT') throw new JobWorkflowError(409, 'IDEMPOTENCY_KEY_CONFLICT', '该 Idempotency-Key 已用于不同任务输入。');
+    if (job?.error === 'PROJECT_NOT_FOUND') throw new JobWorkflowError(404, 'PROJECT_NOT_FOUND', '未找到该项目。');
+    if (job?.error) throw new JobWorkflowError(400, job.error, '任务输入无效。');
     if (idempotencyKey && JSON.stringify(job.input ?? {}) !== JSON.stringify(jobInput)) throw new JobWorkflowError(409, 'IDEMPOTENCY_KEY_CONFLICT', '该 Idempotency-Key 已用于不同任务输入。');
     if (job.kind === 'render' && (job.input?.revision !== body.revision || job.input?.trackId !== body.trackId)) throw new JobWorkflowError(409, 'IDEMPOTENCY_KEY_CONFLICT', '该 Idempotency-Key 已用于不同的渲染输入。');
     jobRunner.start(job);

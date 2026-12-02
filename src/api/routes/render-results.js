@@ -1,8 +1,10 @@
+import { decodeRouteParameter } from '../http.js';
+
 export function registerRenderResultRoutes({ projects, renderer, sendError }) {
   return async (request, response, url) => {
     const renderResultMatch = url.pathname.match(/^\/api\/jobs\/([^/]+)\/result$/);
     if (renderResultMatch && request.method === 'GET') {
-      const job = projects.getJob(decodeURIComponent(renderResultMatch[1]));
+      const job = projects.getJob(decodeRouteParameter(renderResultMatch[1]));
       if (!job || job.kind !== 'render' || job.status !== 'completed' || !job.result?.filename) return sendError(response, 404, 'RENDER_RESULT_NOT_FOUND', '渲染结果尚不可用。');
       const opened = await renderer.openResult(job.result.filename);
       if (!opened) return sendError(response, 404, 'RENDER_RESULT_NOT_FOUND', '渲染结果文件不可用。');

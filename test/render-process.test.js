@@ -39,17 +39,18 @@ test('render process runner uses constrained spawn options and resolves successf
   assert.equal(runner.cancel('job_one'), false);
 });
 
-test('render process runner bounds stderr and reports failed process output', async () => {
+test('render process runner does not expose stderr from failed processes', async () => {
   const { runner, child } = createRunner();
   const pending = runner.execute('job_failed', [], '/renders/failed.mp4');
-  child.stderr.emit('data', 'x'.repeat(5000));
+  child.stderr.emit('data', `secret path ${'/private/media/input.mp4'.repeat(250)}`);
   child.close(1);
-  await assert.rejects(pending, (error) => error.code === 'RENDER_FAILED' && error.message.length === 1200);
+  await assert.rejects(pending, { code: 'RENDER_FAILED', message: '渲染失败。' });
 });
 
 test('render process runner distinguishes cancellation and timeout signals', async () => {
   const cancelled = createRunner();
   const cancellation = cancelled.runner.execute('job_cancelled', [], '/renders/cancelled.mp4');
+  assert.equal(cancelled.runner.cancel('job_cancelled'), true);
   assert.equal(cancelled.runner.cancel('job_cancelled'), true);
   cancelled.child.close(null, 'SIGTERM');
   await assert.rejects(cancellation, { code: 'RENDER_CANCELLED' });
@@ -62,11 +63,58 @@ test('render process runner distinguishes cancellation and timeout signals', asy
   assert.deepEqual(timedOut.child.kills, ['SIGKILL']);
 });
 
-test('render process runner maps spawn errors and clears active process ownership', async () => {
+test('render process runner hides process error details and clears active process ownership', async () => {
   const { runner, child } = createRunner();
   const pending = runner.execute('job_spawn_error', [], '/renders/error.mp4');
-  const rejection = assert.rejects(pending, { code: 'RENDER_START_FAILED', message: 'spawn failed' });
-  child.emit('error', new Error('spawn failed'));
+  const rejection = assert.rejects(pending, (error) => {
+    assert.equal(error.code, 'RENDER_START_FAILED');
+    assert.equal(error.message, '无法启动渲染器。');
+    assert.doesNotMatch(error.message, /private|ffmpeg|spawn failed/);
+    return true;
+  });
+  child.emit('error', new Error('spawn /private/bin/ffmpeg failed'));
   await rejection;
   assert.equal(runner.cancel('job_spawn_error'), false);
+});
+
+test('render process runner rejects duplicate active job IDs without replacing process ownership', async () => {
+  const { runner, child, calls } = createRunner();
+  const first = runner.execute('job_duplicate', [], '/renders/first.mp4');
+  await assert.rejects(runner.execute('job_duplicate', [], '/renders/second.mp4'), { code: 'RENDER_ALREADY_RUNNING' });
+  assert.equal(calls.length, 1);
+  assert.equal(runner.cancel('job_duplicate'), true);
+  child.close(null, 'SIGTERM');
+  await assert.rejects(first, { code: 'RENDER_CANCELLED' });
+  assert.equal(runner.cancel('job_duplicate'), false);
+  const secondRun = runner.execute('job_duplicate', [], '/renders/retried.mp4');
+  child.close(0);
+  assert.equal(await secondRun, '/renders/retried.mp4');
+  assert.equal(calls.length, 2);
+});
+
+test('render process runner validates timeout configuration', () => {
+  for (const timeoutMs of [0, -1, 1.5, Infinity]) {
+    assert.throws(() => createRenderProcessRunner({ ffmpeg: 'ffmpeg', timeoutMs }), /timeoutMs/);
+  }
+});
+
+test('render process runner maps synchronous spawn errors and leaves job ID reusable', async () => {
+  let attempts = 0;
+  const child = new FakeChild();
+  const runner = createRenderProcessRunner({
+    ffmpeg: 'ffmpeg-test', timeoutMs: 1000,
+    spawnProcess() {
+      attempts += 1;
+      if (attempts === 1) throw new Error('spawn /private/bin/ffmpeg failed');
+      return child;
+    },
+  });
+  await assert.rejects(runner.execute('job_retry', [], '/renders/retry.mp4'), (error) => {
+    assert.equal(error.code, 'RENDER_START_FAILED');
+    assert.doesNotMatch(error.message, /private|ffmpeg/);
+    return true;
+  });
+  const retry = runner.execute('job_retry', [], '/renders/retry.mp4');
+  child.close(0);
+  assert.equal(await retry, '/renders/retry.mp4');
 });

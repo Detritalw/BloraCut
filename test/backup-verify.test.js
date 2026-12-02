@@ -38,3 +38,31 @@ test('verification detects tampered payload and unsafe manifest paths read-only'
     assert.equal((await readdir(fixture.mediaRoot)).includes(fixture.storageName), true);
   });
 });
+
+test('legacy stores without assets can be created, verified and previewed', async () => {
+  await withBackupFixture(async (fixture) => {
+    const legacyStore = {
+      schemaVersion: 0,
+      projects: [{ projectId: 'prj_legacy', name: 'Legacy', revision: 0, timeline: { tracks: [] } }],
+    };
+    await writeFile(fixture.dataFile, JSON.stringify(legacyStore));
+    await writeFile(fixture.mediaPath, '');
+    const destination = path.join(fixture.outputParent, 'legacy');
+
+    const created = await createBackup(backupOptions(fixture, destination));
+    assert.equal(created.manifest.sourceSchemaVersion, 0);
+    assert.equal(created.fileCount, 1);
+    assert.deepEqual(await readdir(path.join(destination, 'media')), []);
+    assert.equal((await verifyBackup({ bundlePath: destination })).ok, true);
+
+    const preview = await previewBackup({ bundlePath: destination });
+    assert.equal(preview.preview.schemaVersion, 1);
+    assert.deepEqual(preview.preview.projects, [{
+      projectId: 'prj_legacy',
+      name: 'Legacy',
+      revision: 0,
+      assetCount: 0,
+    }]);
+    assert.deepEqual(preview.preview.assets, []);
+  });
+});

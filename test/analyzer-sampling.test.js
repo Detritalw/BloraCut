@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { aggregateMetrics, measureRgb24, sampleFrameIndexes } from '../src/core/analyzer/sampling.js';
+import { aggregateMetrics, measureRgb24, median, sampleFrameIndexes } from '../src/core/analyzer/sampling.js';
 
 test('RGB metric formula distinguishes dark, bright, gray and saturated samples', () => {
   const black = Buffer.alloc(160 * 90 * 3, 0);
@@ -19,4 +19,13 @@ test('sampling indexes stay bounded and aggregate metrics use medians', () => {
   assert.deepEqual(sampleFrameIndexes(1, 1), [0]);
   assert.deepEqual(sampleFrameIndexes(3, 1), [0, 1, 2]);
   assert.deepEqual(aggregateMetrics([{ brightness: 0.1, saturation: 0.9 }, { brightness: 0.8, saturation: 0.2 }, { brightness: 0.3, saturation: 0.6 }]), { brightness: 0.3, saturation: 0.6 });
+});
+
+test('sampling and median reject invalid numeric inputs explicitly', () => {
+  for (const [durationSec, frameRate] of [[0, 24], [-1, 24], [3, 0], [Infinity, 24], [3, NaN]]) {
+    assert.throws(() => sampleFrameIndexes(durationSec, frameRate), { code: 'INVALID_SAMPLING_INPUT' });
+  }
+  for (const values of [[], [1, Infinity], null]) {
+    assert.throws(() => median(values), { code: 'INVALID_METRICS' });
+  }
 });

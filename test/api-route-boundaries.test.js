@@ -5,8 +5,15 @@ import path from 'node:path';
 import { moduleSpecifiers, resolveRelativeImport, sourceFiles, sourceRoot } from './architecture/source-scanner.js';
 
 const routeImportAllowlist = {
+  'advisories.js': ['../http.js'],
+  'assets.js': ['../http.js'],
+  'jobs.js': ['../http.js'],
+  'media.js': ['../http.js'],
+  'projects.js': ['../http.js'],
+  'proposals.js': ['../http.js'],
+  'render-results.js': ['../http.js'],
   'prototypes.js': ['../../core/group-prototypes/speed.js', '../../core/group-prototypes/color.js', '../../core/group-prototypes/music.js', '../../core/group-prototypes/keyframes.js'],
-  'timeline.js': ['../contracts/timeline-validation.js'],
+  'timeline.js': ['../contracts/timeline-validation.js', '../http.js'],
   'web-assets.js': ['node:fs/promises', 'node:url', 'node:path', '../web-assets/catalog.js', '../web-assets/document.js'],
 };
 

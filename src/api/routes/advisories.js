@@ -1,13 +1,15 @@
+import { decodeRouteParameter } from '../http.js';
+
 export function registerAdvisoryRoutes({ projects, sendJson, sendError }) {
   return async (request, response, url) => {
     const advisoryMatch = url.pathname.match(/^\/api\/projects\/([^/]+)\/advisories(?:\/([^/]+)\/(accept|reject))?$/);
     if (advisoryMatch && request.method === 'GET' && !advisoryMatch[2]) {
-      const records = projects.listAdvisories(decodeURIComponent(advisoryMatch[1]));
+      const records = projects.listAdvisories(decodeRouteParameter(advisoryMatch[1]));
       return records ? sendJson(response, 200, { advisories: records }) : sendError(response, 404, 'PROJECT_NOT_FOUND', '未找到该项目。');
     }
     if (advisoryMatch && request.method === 'POST' && advisoryMatch[2]) {
       const decision = advisoryMatch[3];
-      const result = await projects.decideAdvisory(decodeURIComponent(advisoryMatch[1]), decodeURIComponent(advisoryMatch[2]), decision, (advisory) => {
+      const result = await projects.decideAdvisory(decodeRouteParameter(advisoryMatch[1]), decodeRouteParameter(advisoryMatch[2]), decision, (advisory) => {
         if (advisory.kind !== 'color-recommendation' || advisory.methodVersion !== 'rgb24-sampled-v1' || advisory.status !== 'pending') return '建议类型、版本或状态无效。';
         const recommendation = advisory.recommendation;
         if (!recommendation?.actionable || !recommendation.params || typeof recommendation.params !== 'object') return '只有可操作的完整建议可确认。';

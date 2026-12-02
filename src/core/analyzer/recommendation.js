@@ -22,6 +22,7 @@ export function recommendMeasuredLook(metrics) {
   if (metrics.brightness > 0.75) { params.brightness = -Math.min(0.2, metrics.brightness - 0.75); reasons.push('画面整体偏亮，可尝试小幅降低亮度。'); }
   if (metrics.saturation < 0.25) { params.saturation = Math.min(1.25, 1 + 0.25 - metrics.saturation); reasons.push('色彩饱和度偏低，可尝试轻微增强。'); }
   if (Number.isFinite(metrics.contrast) && metrics.contrast > 0.75) { params.contrast = Math.max(0.8, 1 - (metrics.contrast - 0.75) * 0.5); reasons.push('对比度偏高，可尝试轻微降低。'); }
+  const actionable = reasons.length > 0;
   if (reasons.length === 0) reasons.push('当前指标处于演示阈值内，暂不建议调整。');
-  return { ok: true, actionable: reasons.length > 1, recommendationId: reasons.length > 1 ? 'basic-look-adjustment' : 'no-change', params, reasons, confidence: 0.35, limitations: ['deterministic threshold demo only', 'not derived from decoding or visual understanding'] };
+  return { ok: true, actionable, recommendationId: actionable ? 'basic-look-adjustment' : 'no-change', params, reasons, confidence: 0.35, limitations: ['deterministic threshold demo only', 'not derived from decoding or visual understanding'] };
 }

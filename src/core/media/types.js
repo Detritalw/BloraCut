@@ -10,3 +10,11 @@ export const MEDIA_TYPES = new Map([
 ]);
 
 export const MEDIA_STORAGE_NAME = /^ast_[a-f0-9-]+\.(mp4|mov|webm|mkv|mp3|wav|m4a|ogg)$/;
+
+export function isManagedMediaStorageName(storageName) {
+  return typeof storageName === 'string' && MEDIA_STORAGE_NAME.test(storageName);
+}
+
+export function isStorageNameForAsset(storageName, assetId) {
+  return isManagedMediaStorageName(storageName) && typeof assetId === 'string' && storageName.startsWith(`${assetId}.`);
+}

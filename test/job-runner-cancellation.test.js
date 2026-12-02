@@ -19,6 +19,48 @@ test('job cancellation before worker completion cannot be overwritten by late co
   assert.equal(runner.runningCount(), 0);
 });
 
+test('job cancellation after running transition but before worker invocation prevents worker startup', async () => {
+  const projects = fakeProjects({ project: runnerProject });
+  const job = { jobId: 'job_cancel_start', projectId: runnerProject.projectId, kind: 'custom', status: 'queued', input: {} };
+  projects.jobs.set(job.jobId, structuredClone(job));
+  let completeTransition;
+  const transition = projects.transitionJob.bind(projects);
+  projects.transitionJob = async (...args) => {
+    const result = await transition(...args);
+    if (args[1] === 'running') await new Promise((resolve) => { completeTransition = resolve; });
+    return result;
+  };
+  let workerStarted = false;
+  const runner = createJobRunner({
+    projects,
+    workers: { custom: { run() { workerStarted = true; } } },
+  });
+
+  runner.start(job);
+  await tickRunner();
+  assert.equal(runner.cancel(job.jobId), true);
+  completeTransition();
+  await tickRunner();
+
+  assert.equal(workerStarted, false);
+  assert.equal(runner.runningCount(), 0);
+});
+
+test('job runner does not start a worker when cancellation wins the running transition race', async () => {
+  const projects = fakeProjects({ project: runnerProject });
+  const job = { jobId: 'job_cancel_race', projectId: runnerProject.projectId, kind: 'custom', status: 'queued', input: {} };
+  projects.jobs.set(job.jobId, structuredClone(job));
+  projects.transitionJob = async () => ({ error: 'JOB_TERMINAL' });
+  let workerStarted = false;
+  const runner = createJobRunner({ projects, workers: { custom: { run() { workerStarted = true; } } } });
+
+  runner.start(job);
+  await tickRunner();
+
+  assert.equal(workerStarted, false);
+  assert.equal(runner.runningCount(), 0);
+});
+
 test('job runner close aborts active child work and reaches a failed terminal state', async () => {
   const projects = fakeProjects({ project: runnerProject });
   const job = { jobId: 'job_close', projectId: runnerProject.projectId, kind: 'render', status: 'queued', input: { revision: runnerProject.revision, trackId: 'trk_test' } };

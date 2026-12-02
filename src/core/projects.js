@@ -2,8 +2,7 @@ import path from 'node:path';
 import { createProjectRecord } from './projects/project-record.js';
 import { createTimelineOperations, isAssetReferenced } from './projects/timeline.js';
 import { createJobOperations } from './projects/jobs.js';
-import { createAnalysisAdvisory } from './projects/advisories.js';
-import { createAdvisoryOperations } from './projects/advisories.js';
+import { createAdvisoryOperations, createAnalysisAdvisory } from './projects/advisories.js';
 import { createProposalOperations } from './projects/proposals.js';
 import { createAssetOperations } from './projects/assets.js';
 import { removeAssetRecord } from './projects/asset-record.js';
@@ -12,72 +11,93 @@ import { createProjectFilePersistence } from './projects/file-persistence.js';
 
 const clone = (value) => structuredClone(value);
 
-export function createProjectStore({ filePath = process.env.BLORACUT_DATA_FILE ?? path.resolve('data/projects.json') } = {}) {
+export function createProjectStore({
+  filePath = process.env.BLORACUT_DATA_FILE ?? path.resolve('data/projects.json'),
+  persistence = createProjectFilePersistence(filePath),
+} = {}) {
   let state = { schemaVersion: 1, projects: [], jobs: [] };
   let queue = Promise.resolve();
-  const persistence = createProjectFilePersistence(filePath);
-
+  let activeDraft = null;
+  let initialization;
   async function load() {
     const loaded = await persistence.load();
+    if (loaded.changed) await persistence.save(loaded.state);
     state = loaded.state;
-    if (loaded.changed) await persistence.save(state);
+  }
+
+  function ensureInitialized() {
+    if (!initialization) {
+      initialization = load().catch((error) => {
+        initialization = undefined;
+        throw error;
+      });
+    }
+    return initialization;
   }
 
   function mutate(operation) {
     const next = queue.then(async () => {
-      const previous = state;
-      state = clone(state);
+      await ensureInitialized();
+      const draft = clone(state);
+      activeDraft = draft;
+      let result;
       try {
-        const result = operation();
-        if (result?.error) { state = previous; return clone(result); }
-        await persistence.save(state);
-        return clone(result);
-      } catch (error) {
-        state = previous;
-        throw error;
+        result = operation();
+      } finally {
+        activeDraft = null;
       }
+      if (result?.error) return clone(result);
+      await persistence.save(draft);
+      state = draft;
+      return clone(result);
     });
     queue = next.catch(() => {});
     return next;
   }
 
-  function getFromState(projectId) {
-    return state.projects.find((project) => project.projectId === projectId) ?? null;
+  function currentState() {
+    return activeDraft ?? state;
+  }
+
+  function getProject(projectId) {
+    return currentState().projects.find((project) => project.projectId === projectId) ?? null;
   }
 
   const assetOperations = createAssetOperations({
-    getProject: getFromState,
-    getState: () => state,
+    getProject,
+    getState: currentState,
     mutate,
     clone,
     removeAssetTransaction(projectId, assetId) {
       return mutate(() => {
-        const project = getFromState(projectId);
+        const project = getProject(projectId);
         if (!project) return null;
         if (isAssetReferenced(project, assetId)) return { error: 'ASSET_IN_USE' };
         return removeAssetRecord(project, assetId);
       });
     },
   });
-  const timelineOperations = createTimelineOperations({ getProject: getFromState, mutate, clone });
-  const historyOperations = createHistoryOperations({ getProject: getFromState, mutate, clone });
+  const timelineOperations = createTimelineOperations({ getProject, mutate, clone });
+  const historyOperations = createHistoryOperations({ getProject, mutate, clone });
+  const getJob = (jobId) => currentState().jobs.find((job) => job.jobId === jobId);
+  const getJobs = () => currentState().jobs;
   const jobOperations = createJobOperations({
-    getJob: (jobId) => state.jobs.find((job) => job.jobId === jobId),
-    getJobs: () => state.jobs,
-    getState: () => state,
-    getProject: getFromState,
+    getJob,
+    getJobs,
+    getState: currentState,
+    getProject,
     mutate,
     createAdvisory: createAnalysisAdvisory,
   });
-  const proposalOperations = createProposalOperations({ getProject: getFromState, mutate, clone });
-  const advisoryOperations = createAdvisoryOperations({ getProject: getFromState, mutate, clone });
+  const proposalOperations = createProposalOperations({ getProject, mutate, clone });
+  const advisoryOperations = createAdvisoryOperations({ getProject, mutate, clone });
 
   return {
-    async ready() { await load(); },
-    list() { return clone(state.projects); },
-    get(projectId) { const project = getFromState(projectId); return project ? clone(project) : null; },
+    ready: ensureInitialized,
+    list() { return clone(currentState().projects); },
+    get(projectId) { const project = getProject(projectId); return project ? clone(project) : null; },
     create({ name }) {
-      return mutate(() => createProjectRecord(state, name));
+      return mutate(() => createProjectRecord(currentState(), name));
     },
     ...assetOperations,
     ...timelineOperations,

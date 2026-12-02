@@ -11,3 +11,16 @@ test('analysis worker revalidates asset availability when execution starts', asy
   }), { code: 'ASSET_UNAVAILABLE', status: 404 });
   assert.equal(analyzed, false);
 });
+
+test('analysis worker reports a revision race as a terminal Job failure', async () => {
+  const project = { projectId: 'prj_test', revision: 1, assets: [{ assetId: 'ast_video', kind: 'video', storageName: 'ast_video.mp4' }] };
+  await assert.rejects(runAnalysisJob({
+    job: { jobId: 'job_analysis', projectId: project.projectId, input: { assetId: 'ast_video', baseRevision: 0 } },
+    projects: {
+      get: () => project,
+      getJob: () => ({ status: 'running' }),
+      completeAnalysisJob: async () => ({ error: 'ANALYSIS_PROJECT_CHANGED' }),
+    },
+    analyzer: { analyze: async () => ({ validation: { complete: true } }) },
+  }), { code: 'ANALYSIS_PROJECT_CHANGED', status: 409 });
+});

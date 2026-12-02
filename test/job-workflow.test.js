@@ -9,7 +9,9 @@ function fakeStore({ project } = {}) {
     get(projectId) { return project?.projectId === projectId ? structuredClone(project) : null; },
     async createJob(input) {
       const existing = input.idempotencyKey && jobs.find((job) => job.projectId === input.projectId && job.idempotencyKey === input.idempotencyKey);
-      if (existing) return structuredClone(existing);
+      if (existing) return existing.kind === input.kind && JSON.stringify(existing.input ?? {}) === JSON.stringify(input.input ?? {})
+        ? structuredClone(existing)
+        : { error: 'IDEMPOTENCY_KEY_CONFLICT' };
       const job = { jobId: `job_${jobs.length + 1}`, projectId: input.projectId, kind: input.kind, status: 'queued', ...(input.idempotencyKey ? { idempotencyKey: input.idempotencyKey } : {}), ...(input.input ? { input: structuredClone(input.input) } : {}) };
       jobs.push(job);
       return structuredClone(job);
@@ -56,10 +58,21 @@ test('analyze requires owned uploaded video and binds baseRevision/methodVersion
 });
 
 test('render binds current revision and existing track; conflicting idempotent reuse fails with 409', async () => {
-  const { workflow } = setup();
+  const { workflow, projects } = setup();
   await assert.rejects(workflow.submit({ body: { kind: 'render', projectId: 'prj_test', revision: 1, trackId: 'trk_v' } }), { status: 409, code: 'REVISION_CONFLICT' });
   await assert.rejects(workflow.submit({ body: { kind: 'render', projectId: 'prj_test', revision: 2, trackId: 'trk_missing' } }), { status: 400, code: 'INVALID_RENDER_TRACK' });
   const job = await workflow.submit({ body: { kind: 'render', projectId: 'prj_test', revision: 2, trackId: 'trk_v' }, idempotencyKey: 'render-1' });
   assert.deepEqual(job.input, { revision: 2, trackId: 'trk_v' });
   await assert.rejects(workflow.submit({ body: { kind: 'probe', projectId: 'prj_test' }, idempotencyKey: 'render-1' }), { status: 409, code: 'IDEMPOTENCY_KEY_CONFLICT' });
+  assert.equal(projects.jobs.length, 1);
+});
+
+test('workflow maps Store creation rejection instead of returning an error object as a Job', async () => {
+  const projects = fakeStore({ project: baseProject });
+  projects.createJob = async () => ({ error: 'PROJECT_NOT_FOUND' });
+  const started = [];
+  const workflow = createJobWorkflow({ projects, jobRunner: { start(job) { started.push(job); } } });
+
+  await assert.rejects(workflow.submit({ body: { kind: 'probe', projectId: 'prj_test' } }), { status: 404, code: 'PROJECT_NOT_FOUND' });
+  assert.deepEqual(started, []);
 });

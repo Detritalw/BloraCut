@@ -1,3 +1,5 @@
+import { decodeRouteParameter } from '../http.js';
+
 export function registerProjectRoutes({ projects, readJson, sendJson }) {
   return async (request, response, url) => {
     if (request.method === 'GET' && url.pathname === '/api/projects') return sendJson(response, 200, { projects: projects.list() });
@@ -12,7 +14,7 @@ export function registerProjectRoutes({ projects, readJson, sendJson }) {
 
     const projectMatch = url.pathname.match(/^\/api\/projects\/([^/]+)$/);
     if (request.method === 'GET' && projectMatch) {
-      const project = projects.get(decodeURIComponent(projectMatch[1]));
+      const project = projects.get(decodeRouteParameter(projectMatch[1]));
       if (!project) return sendJson(response, 404, { error: { code: 'PROJECT_NOT_FOUND', message: '未找到该项目。' } });
       return sendJson(response, 200, { project });
     }

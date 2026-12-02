@@ -20,4 +20,5 @@ test('measured look recommendation is deterministic, bounded and advisory-only',
   assert.deepEqual(metrics, original);
   assert.equal(recommendMeasuredLook({ brightness: 0.5, saturation: 0.5 }).actionable, false);
   assert.equal(recommendMeasuredLook({ brightness: 0.5 }).actionable, false);
+  assert.equal(recommendMeasuredLook({ brightness: 0.9, saturation: 0.5 }).actionable, true);
 });

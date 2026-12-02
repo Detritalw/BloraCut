@@ -1,6 +1,7 @@
 import { createHash } from 'node:crypto';
 import { createWriteStream } from 'node:fs';
 import { lstat, open, rm } from 'node:fs/promises';
+import { finished } from 'node:stream/promises';
 import { BackupError } from './errors.js';
 
 export async function openRegularFile(filePath, displayPath) {
@@ -29,22 +30,42 @@ export async function copyAndHash(source, destination, relativePath, limits, tot
   const hash = createHash('sha256');
   let bytes = 0;
   const output = createWriteStream(destination, { flags: 'wx', mode: 0o600 });
+  const writeCompletion = finished(output);
+  writeCompletion.catch(() => {});
+  function waitForDrain() {
+    return new Promise((resolve, reject) => {
+      let settled = false;
+      const cleanup = () => { output.off('drain', onDrain); };
+      const finish = (error) => {
+        if (settled) return;
+        settled = true;
+        cleanup();
+        if (error) reject(error);
+        else resolve();
+      };
+      const onDrain = () => finish();
+      output.once('drain', onDrain);
+      writeCompletion.then(() => finish(), finish);
+    });
+  }
   try {
     for await (const chunk of handle.createReadStream({ autoClose: false })) {
       bytes += chunk.length;
       if (bytes > limits.maxFileBytes || total.value + bytes > limits.maxTotalBytes) throw new BackupError('BACKUP_SIZE_LIMIT', '备份文件或总容量超出限制。', { member: relativePath });
       hash.update(chunk);
-      if (!output.write(chunk)) await new Promise((resolve, reject) => { output.once('drain', resolve); output.once('error', reject); });
+      if (!output.write(chunk)) await waitForDrain();
     }
     output.end();
-    await new Promise((resolve, reject) => { output.once('close', resolve); output.once('error', reject); });
+    await writeCompletion;
     const afterHandle = await handle.stat();
     const afterPath = await lstat(source);
     if (bytes !== before.size || afterHandle.dev !== before.dev || afterHandle.ino !== before.ino || afterHandle.size !== before.size || afterHandle.mtimeMs !== before.mtimeMs || afterPath.isSymbolicLink() || afterPath.dev !== before.dev || afterPath.ino !== before.ino || afterPath.size !== before.size || afterPath.mtimeMs !== before.mtimeMs) throw new BackupError('SOURCE_CHANGED', '备份期间源文件发生变化。', { member: relativePath });
     total.value += bytes;
     return { path: relativePath, size: bytes, sha256: hash.digest('hex') };
   } catch (error) {
+    const closeCompletion = output.closed ? Promise.resolve() : new Promise((resolve) => output.once('close', resolve));
     output.destroy();
+    await closeCompletion;
     await rm(destination, { force: true }).catch(() => {});
     throw error;
   } finally { await handle.close().catch(() => {}); }

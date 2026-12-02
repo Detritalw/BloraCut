@@ -27,16 +27,16 @@ Bundle 包含项目 JSON 与其引用的受控媒体文件，记录每个 member
 
 - 项目持久化、项目读取/列表、素材元数据登记及媒体文件流式导入到本地受控目录。存储文件名由服务端生成，不接受客户端路径。单文件默认限制 100 MiB，可由 `BLORACUT_MAX_UPLOAD_BYTES` 调整（1 MiB–2 GiB）；媒体目录由 `BLORACUT_MEDIA_DIR` 指定，默认为 `data/media`。
 - 通过 `track.add`、`clip.add`、`clip.move`、`clip.remove` 操作基础时间线；revision 乐观冲突保护和内存历史 undo/redo。时间用浮点秒只是待评审的本地原型选择；操作与提案决定写入本地 auditLog。
-- `POST /api/jobs` 创建 mock Job，可查询、按 `Last-Event-ID` 回放事件、取消；本机测试适配器可推进 queued/running/completed/failed 状态，并支持幂等键。`render` 是显式调用的 FFmpeg PoC：只支持连续单视频轨、1×、无效果，输出 H.264/AAC MP4 并校验时长；不是批准的正式 renderer/codec。服务重启会将 running 任务标记失败，不自动重复执行。probe 当前在上传请求内同步完成；analyze/proxy/agent 无真实 worker。
+- `POST /api/jobs` 创建 Job，可查询、按 `Last-Event-ID` 回放事件、取消，并支持项目级幂等键。当前真实 worker 为 `analyze` 与 `render`，其余已声明 kind 仍会停在 queued 且不执行。`render` 是显式调用的 FFmpeg PoC：只支持连续单视频轨、1×、无效果，输出 H.264/AAC MP4 并校验时长；不是批准的正式 renderer/codec。`analyze` 对已导入视频执行有界 RGB24 抽样并生成 advisory，不修改时间线或 revision。服务重启会将 running 任务标记失败，不自动重复执行；probe 当前在上传请求内同步完成，`proxy`/`agent` 尚无 worker。
 - 工作台可以建/选项目、导入媒体、对符合子集的连续单视频轨进行临时时间线试听/seek、使用临时 CSS 滤镜与独立 BGM gain/fade audition；这些预览值不保存、不导出。还可建/加/移动/删片段、撤销/重做、创建 mock job 并审核确定性演示 proposal（非 Agent 输出）。布局尺寸/开合偏好仅本机保存，顶栏提供“重置布局”。顶栏“导出”打开导出面板：对当前 revision 的单一视频轨提交 render Job，显示进度、支持取消与失败原因，完成后在浏览器播放并下载 MP4；它复用统一 Job/产物接口，仍是 PoC 子集而非正式导出。画面 `analyze` Job 现在支持已导入视频的受限 RGB24 抽样指标与确定性 advisory 建议；actionable 结果建立独立 pending review record，可确认“仅记录审核，不应用”或拒绝/标记过期；不会自动创建/接受编辑 proposal 或修改 revision。指标最多五帧、160×90，采用 Rec.709 gamma-encoded RGB luma 与 `(max-min)/max` 饱和度代理，不是感知色彩分析。真实 Blora Agent、正式 renderer/export、自动化浏览器验收与多人协作尚未实现。
 
-## 总计划阶段状态（2026-11-26）
+## 总计划阶段状态（2026-12-02）
 
 - **P0**：仅完成本机工具能力核验；共享 schema、Agent ACP 安全协议、媒体支持/资源限额、许可证和正式 renderer 决策仍待批准。
-- **P1**：已实现本地原型核心、基础配置校验、request ID/结构化日志和依赖 health check；仍缺冻结 schema 迁移、项目/媒体 restore/import 与完整窄屏/可访问性验收；本地非覆盖 backup/verify/preview 已实现。浏览器 E2E 已跑通（2026-11-29）：`npm run test:e2e` 用 playwright-core + 本机 Chrome channel（headless、默认 sandbox、不下载浏览器），覆盖建项目/时间线编辑/undo/redo/上传/刷新恢复/demo proposal 以及 render 导出（产物浏览器可播放、下载、取消）流程。
+- **P1**：已实现本地原型核心、基础配置校验、request ID/结构化日志和依赖 health check；本地 schema 0→1 迁移与 running Job 重启恢复已有测试，但共享 schema 仍待冻结，项目/媒体 restore/import 与完整窄屏/可访问性验收仍缺失；本地非覆盖 backup/verify/preview 已实现。浏览器 E2E 已跑通（2026-11-29）：`npm run test:e2e` 用 playwright-core + 本机 Chrome channel（headless、默认 sandbox、不下载浏览器），覆盖建项目/时间线编辑/undo/redo/上传/刷新恢复/demo proposal 以及 render 导出（产物浏览器可播放、下载、取消）流程。
 - **P2/A**：具备 deterministic demo proposal 的显式审核/接受/拒绝/过期处理；真实 Blora Agent adapter/session/SSE stream 尚未接入或验收。
 - **P3/B**：具备单轨连续 1× 无效果 synthetic FFmpeg renderer PoC，且工作台已有导出面板（选择视频轨、进度/取消/失败、浏览器播放与下载产物）；正式 renderer/codec 决策、授权真实素材音画同步验收、规模/资源/分发预算及正式导出 UI（多轨/进度持久化/产物留存）仍未完成。
-- **P4**：dyx 常量变速/调色、画面阈值建议、yCY 淡入淡出与 ycg 关键帧纯逻辑已有 PoC；主工作台另有 timeline video 与 BGM 浏览器 audition、临时颜色 filter，但不写入项目且不导出。未提供真实媒体指标分析、正式多轨音频/高级效果 renderer 或多人协作；跨组 schema/能力评审和多人身份/租户隔离仍未完成。
+- **P4**：dyx 常量变速/调色、画面阈值建议、yCY 淡入淡出与 ycg 关键帧纯逻辑已有 PoC；主工作台另有 timeline video 与 BGM 浏览器 audition、临时颜色 filter，但不写入项目且不导出。现有 `analyze` 提供受限 RGB24 亮度和饱和度代理并生成 advisory，尚未实现感知色彩分析、正式多轨音频/高级效果 renderer 或多人协作；跨组 schema/能力评审和多人身份/租户隔离仍未完成。
 
 P0 本机工具核验及尚未裁决事项见 [`docs/decisions.md`](docs/decisions.md)；供裁决会议使用的逐项清单见 [`docs/p0-decision-checklist.md`](docs/p0-decision-checklist.md)。这些记录不冻结接口或导出选择。总计划位于仓库内 [`PLANS/PLANS/总计划与模块分工.md`](PLANS/PLANS/总计划与模块分工.md)。
 
@@ -55,22 +55,22 @@ P0 本机工具核验及尚未裁决事项见 [`docs/decisions.md`](docs/decisio
 - `GET /api/projects/:projectId/timeline`
 - `POST /api/projects/:projectId/operations`（要求 `baseRevision` 和白名单 operation）
 - `POST /api/projects/:projectId/undo|redo`（要求 `baseRevision`）
-- `GET|POST /api/jobs`（POST 支持 `Idempotency-Key`；`kind: render` 另需 `revision` 和 `trackId`）、`GET /api/jobs/:jobId`、`GET /api/jobs/:jobId/events`、`POST /api/jobs/:jobId/cancel`、`GET /api/jobs/:jobId/result`（render PoC completed 后）；状态 transitions 当前由本机 mock/render worker 驱动
+- `GET|POST /api/jobs`（GET 可用 `projectId` 过滤；POST 支持 `Idempotency-Key`，`kind: analyze` 需 `assetId`，`kind: render` 需 `revision` 和 `trackId`）、`GET /api/jobs/:jobId`、`GET /api/jobs/:jobId/events`、`POST /api/jobs/:jobId/cancel`、`GET /api/jobs/:jobId/result`（render PoC completed 后）；`analyze`/`render` 由对应 worker 驱动
 
 错误统一为 `{ "error": { "code", "message", "details?" } }`。接口不提供用户/租户认证授权；只有本机单人开发时使用。
 
 ## 验证
 
 ```sh
-npm test          # 单元/API 测试（node:test，无第三方运行时依赖）
+npm test          # 使用 Node 自动发现并运行测试
 npm run check     # scripts/check.js 自动发现全部 src/test/scripts 模块做语法门禁
-npm run validate  # 合并门禁：check + 完整 node:test 套件
+npm run validate  # 合并门禁：check + test
 npm run test:e2e  # 浏览器 E2E（devDependency playwright-core + 本机 Chrome，不下载浏览器）
 ```
 
 GitHub Actions 会在 Pull Request 和 `main` push 上运行 `npm run validate`；该 CI 不把依赖本机 Chrome/FFmpeg 的 E2E 环境跳过计作成功验收。
 
-媒体相关测试尊重 `FFMPEG_PATH`/`FFPROBE_PATH`；缺少 FFmpeg/libx264 时对应测试会显式 skip，不会误报失败。`npm run validate` 包含 node:test 的集成/API 与模块边界套件；浏览器 E2E 由 `npm run test:e2e` 单独运行，依赖 `playwright-core`、本机 Chrome、FFmpeg，缺少依赖时会 skip。E2E skip 不算真实媒体验收通过；交付报告需区分通过、失败与跳过。仍缺授权真实素材端到端验收、完整可访问性验收以及正式 renderer/codec 决策。
+媒体相关测试尊重 `FFMPEG_PATH`/`FFPROBE_PATH`。`npm run validate` 自动发现集成/API、模块边界和浏览器 E2E 套件。也可以通过 `npm run test:e2e` 单独运行浏览器场景。依赖 `playwright-core`、本机 Chrome 或 FFmpeg 的场景会按实际能力显式跳过。E2E skip 不算真实媒体验收通过。仍缺授权真实素材端到端验收、完整可访问性验收以及正式 renderer/codec 决策。
 
 ## 代码模块地图（便于组内认领）
 

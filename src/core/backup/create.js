@@ -31,9 +31,13 @@ export async function createBackup({ dataFile = process.env.BLORACUT_DATA_FILE ?
   for (const root of [realDataRoot, realMediaRoot, realRenderRoot]) if (isWithin(root, realTarget)) throw new BackupError('DESTINATION_INSIDE_SOURCE', '备份目标不能位于数据、媒体或渲染目录内。');
   if (isWithin(realTarget, sourceData) || isWithin(realTarget, realMediaRoot) || isWithin(realTarget, realRenderRoot)) throw new BackupError('DESTINATION_OVERLAPS_SOURCE', '备份目标不能包含任何数据源目录。');
   const dataSource = await openRegularFile(sourceData, 'project-store.json');
-  if (dataSource.stat.size > limits.maxStoreBytes) { await dataSource.handle.close(); throw new BackupError('STORE_TOO_LARGE', '项目 store 超出专用元数据上限。'); }
-  const dataBytes = await dataSource.handle.readFile();
-  await dataSource.handle.close();
+  let dataBytes;
+  try {
+    if (dataSource.stat.size > limits.maxStoreBytes) throw new BackupError('STORE_TOO_LARGE', '项目 store 超出专用元数据上限。');
+    dataBytes = await dataSource.handle.readFile();
+  } finally {
+    await dataSource.handle.close().catch(() => {});
+  }
   const initialDataHash = createHash('sha256').update(dataBytes).digest('hex');
   if (dataBytes.length > limits.maxFileBytes) throw new BackupError('BACKUP_SIZE_LIMIT', '项目 store 超出备份单文件限制。');
   let document;
@@ -49,8 +53,11 @@ export async function createBackup({ dataFile = process.env.BLORACUT_DATA_FILE ?
     const filePath = path.resolve(sourceMedia, asset.storageName);
     if (!isWithin(sourceMedia, filePath) || path.dirname(filePath) !== sourceMedia) throw new BackupError('INVALID_STORAGE_REFERENCE', '素材引用越出媒体目录。', { assetId: asset.assetId });
     const source = await openRegularFile(filePath, `media/${asset.storageName}`);
-    mediaSources.push({ ...asset, filePath, size: source.stat.size, sourceStat: { dev: source.stat.dev, ino: source.stat.ino, size: source.stat.size, mtimeMs: source.stat.mtimeMs } });
-    await source.handle.close();
+    try {
+      mediaSources.push({ ...asset, filePath, size: source.stat.size, sourceStat: { dev: source.stat.dev, ino: source.stat.ino, size: source.stat.size, mtimeMs: source.stat.mtimeMs } });
+    } finally {
+      await source.handle.close().catch(() => {});
+    }
   }
   let knownTotal = dataBytes.length;
   for (const item of mediaSources) {
@@ -94,7 +101,19 @@ export async function createBackup({ dataFile = process.env.BLORACUT_DATA_FILE ?
   } catch (error) {
     if (ownedTargetStat) {
       const current = await lstat(target).catch(() => null);
-      if (current && !current.isSymbolicLink() && current.dev === ownedTargetStat.dev && current.ino === ownedTargetStat.ino) await rm(target, { recursive: true, force: true }).catch(() => {});
+      if (current && !current.isSymbolicLink() && current.dev === ownedTargetStat.dev && current.ino === ownedTargetStat.ino) {
+        try {
+          await rm(target, { recursive: true, force: true });
+        } catch (cleanupError) {
+          if (error instanceof BackupError) {
+            error.details = { ...error.details, cleanupPath: target, cleanupError: cleanupError.message };
+          } else {
+            throw new BackupError('BACKUP_CLEANUP_FAILED', `备份失败且暂存目录清理失败：${cleanupError.message}`, { cleanupPath: target, cause: error.message });
+          }
+        }
+      } else if (current) {
+        if (error instanceof BackupError) error.details = { ...error.details, cleanupPath: target, cleanupSkipped: 'destination replaced after staging began' };
+      }
     }
     throw error;
   }

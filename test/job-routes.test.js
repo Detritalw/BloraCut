@@ -16,3 +16,16 @@ test('jobs route delegates submission and idempotency key to the workflow', asyn
   assert.deepEqual(submission, { body: { projectId: 'prj_test', kind: 'probe' }, idempotencyKey: 'request-1' });
   assert.deepEqual(response, { status: 202, body: { job: { jobId: 'job_test', status: 'queued' } } });
 });
+
+test('jobs route rejects an empty project filter instead of returning the unscoped list', async () => {
+  let listed = false;
+  const route = registerJobRoutes({
+    projects: { listJobs() { listed = true; return []; } },
+    jobRunner: {}, jobWorkflow: {}, readJson: async () => ({}),
+    sendJson: (_response, status, body) => ({ status, body }),
+    sendError: (_response, status, code, message) => ({ status, code, message }),
+  });
+  const response = await route({ method: 'GET' }, {}, new URL('http://localhost/api/jobs?projectId='));
+  assert.deepEqual(response, { status: 400, code: 'INVALID_PROJECT_ID', message: 'projectId 查询参数不能为空。' });
+  assert.equal(listed, false);
+});

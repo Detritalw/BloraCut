@@ -19,8 +19,14 @@ test('imports a valid media stream and serves authorized HTTP byte ranges', { sk
       assert.equal(range.status, 206);
       assert.equal(range.headers.get('content-range'), `bytes 0-31/${bytes.length}`);
       assert.equal((await range.arrayBuffer()).byteLength, 32);
+      const head = await fetch(`${base}${asset.mediaUrl}`, { method: 'HEAD' });
+      assert.equal(head.status, 200);
+      assert.equal(Number(head.headers.get('content-length')), bytes.length);
+      assert.equal((await head.arrayBuffer()).byteLength, 0);
       const invalidRange = await fetch(`${base}${asset.mediaUrl}`, { headers: { range: `bytes=${bytes.length}-` } });
       assert.equal(invalidRange.status, 416);
+      const overflowingRange = await fetch(`${base}${asset.mediaUrl}`, { headers: { range: 'bytes=999999999999999999999999999-' } });
+      assert.equal(overflowingRange.status, 416);
       const foreign = await fetch(`${base}/api/projects/prj_other/assets/${asset.assetId}/media`);
       assert.equal(foreign.status, 404);
       const full = await fetch(`${base}${asset.mediaUrl}`);

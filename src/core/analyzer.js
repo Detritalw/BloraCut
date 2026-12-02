@@ -8,6 +8,7 @@ export { AnalysisError } from './analyzer/errors.js';
 export { measureRgb24 } from './analyzer/sampling.js';
 
 export function createAnalyzer({ mediaRoot = process.env.BLORACUT_MEDIA_DIR ?? 'data/media', ffmpeg = process.env.FFMPEG_PATH ?? 'ffmpeg', timeoutMs = 20_000, maxDurationSec = 3600, maxConcurrent = 1 } = {}) {
+  if (!Number.isFinite(maxDurationSec) || maxDurationSec <= 0 || maxDurationSec > 3600) throw new TypeError('maxDurationSec must be greater than zero and no more than 3600 seconds');
   const media = createMediaService({ root: mediaRoot });
   const extractFrames = createFrameExtractor({ ffmpeg, timeoutMs, maxConcurrent });
 

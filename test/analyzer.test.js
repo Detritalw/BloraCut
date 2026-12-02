@@ -5,6 +5,13 @@ import { createAnalyzer } from '../src/core/analyzer.js';
 import { ffmpegSkip } from './helpers/ffmpeg.js';
 import { generateAnalyzerVideo, importAnalyzerVideo, withAnalyzerWorkspace } from './helpers/analyzer.js';
 
+test('analyzer validates duration limits during construction', () => {
+  for (const maxDurationSec of [0, -1, Infinity, 3600.1]) {
+    assert.throws(() => createAnalyzer({ maxDurationSec }), /maxDurationSec/);
+  }
+  assert.doesNotThrow(() => createAnalyzer({ maxDurationSec: 3600 }));
+});
+
 test('analyzer uses deterministic bounded sample times and returns measured limitations', { skip: ffmpegSkip }, async () => {
   await withAnalyzerWorkspace(async ({ root, mediaRoot }) => {
     const source = generateAnalyzerVideo(root, 'bright.mp4', 'white');

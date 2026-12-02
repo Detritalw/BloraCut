@@ -22,3 +22,11 @@ test('project schema initializer defines complete independent default collection
   assert.deepEqual(second.timeline, { tracks: [] });
   assert.deepEqual(second.assets, []);
 });
+
+test('project creation rejects invalid names without appending a record', () => {
+  const state = { projects: [] };
+  for (const name of [undefined, null, 42, '', '  ', 'x'.repeat(101)]) {
+    assert.deepEqual(createProjectRecord(state, name), { error: 'INVALID_PROJECT_NAME' });
+    assert.deepEqual(state.projects, []);
+  }
+});
