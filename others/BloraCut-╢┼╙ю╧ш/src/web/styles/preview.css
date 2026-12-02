@@ -1,0 +1,155 @@
+.preview {
+  grid-column: 2;
+  grid-row: 1;
+  display: flex;
+  flex-direction: column;
+  background: #090b09;
+}
+
+.preview .panel-head {
+  width: 100%;
+}
+
+.canvas {
+  flex: 1;
+  min-height: 100px;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background: radial-gradient(ellipse at 50% 55%, #25352b, #111612 68%);
+}
+
+.frame {
+  position: relative;
+  width: min(90%, 700px);
+  aspect-ratio: 16 / 9;
+  border: 1px solid #56645a;
+  border-radius: 8px;
+  display: grid;
+  place-items: center;
+  color: #98a79b;
+  background: linear-gradient(145deg, #27362b, #111713);
+  text-align: center;
+  padding: 18px;
+  overflow: hidden;
+}
+
+.frame video {
+  display: none;
+  max-width: 100%;
+  max-height: 100%;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.frame video.active {
+  display: block;
+}
+
+#previewPlaceholder {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-content: center;
+  padding: 18px;
+  pointer-events: none;
+}
+
+.frame strong {
+  display: block;
+  color: #dce8de;
+  font-size: 15px;
+  margin-bottom: 5px;
+}
+
+.preview-drafts {
+  max-height: 280px;
+  overflow: auto;
+  border-top: 1px solid var(--line);
+  padding: 6px 12px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.preview-drafts details {
+  padding: 4px;
+}
+
+.preview-drafts summary {
+  cursor: pointer;
+  color: var(--text);
+}
+
+.preview-drafts label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 10px 4px 0;
+}
+
+.preview-drafts input[type=range] {
+  width: 95px;
+}
+
+.preview-drafts select {
+  max-width: 100%;
+}
+
+.clip-settings fieldset {
+  display: grid;
+  gap: 6px;
+  margin: 8px 0;
+  padding: 8px;
+  border: 1px solid var(--line);
+  border-radius: 9px;
+}
+
+.clip-settings legend {
+  color: var(--text);
+  padding: 0 5px;
+}
+
+.clip-settings label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin: 0;
+}
+
+.clip-settings input[type=range] {
+  flex: 1;
+  width: auto;
+}
+
+.clip-settings output {
+  min-width: 3.4em;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+.clip-settings button {
+  justify-self: start;
+}
+
+.preview-drafts p {
+  font-size: 11px;
+  margin: 4px 0;
+}
+
+.transport {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 10px 12px;
+  border-top: 1px solid var(--line);
+  color: var(--muted);
+  font-variant-numeric: tabular-nums;
+}
+
+.transport #playheadSeek {
+  min-width: 60px;
+  max-width: 180px;
+  flex: 1;
+}

@@ -1,0 +1,15 @@
+<dialog id="exportDialog" aria-labelledby="exportTitle">
+  <header class="dialog-head"><h2 id="exportTitle">导出成片</h2><button id="closeExport" type="button" aria-label="关闭导出面板">关闭</button></header>
+  <div class="dialog-body">
+    <div class="agent-note" id="exportScope">当前 PoC 渲染器只支持一条连续、无空隙、1× 无特效的视频轨，并输出 H.264/AAC MP4；这不是已批准的正式导出管线。</div>
+    <label for="exportTrack">导出轨道</label>
+    <select id="exportTrack"></select>
+    <div class="form-row"><button id="startExport" type="button">开始导出</button><button id="cancelExport" type="button" disabled>取消导出</button></div>
+    <div id="exportStatus" class="eyebrow" role="status"></div>
+    <p class="error" id="exportError" role="alert"></p>
+    <div id="exportResult" hidden>
+      <video id="exportVideo" controls playsinline preload="metadata" aria-label="导出成片预览"></video>
+      <div class="form-row"><a id="exportDownload" class="button-link" href="" download>下载 MP4</a><span id="exportMeta" class="eyebrow"></span></div>
+    </div>
+  </div>
+</dialog>

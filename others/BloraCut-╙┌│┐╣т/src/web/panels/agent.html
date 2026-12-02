@@ -1,0 +1,45 @@
+<section class="panel agent" aria-labelledby="agentTitle">
+  <div class="panel-head"><h1 id="agentTitle">Agent 对话与提案</h1><span class="eyebrow">PoC 未完成</span></div>
+  <div class="agent-content">
+    <div class="agent-note">Blora Agent 尚未接入。这里运行的是确定性演示提案，不调用模型；只有你显式接受后才会更新 revision。</div>
+    <label for="prompt">演示修改请求</label>
+    <textarea class="agent-input" id="prompt" placeholder="例如：把这个片段缩短一些……"></textarea>
+    <button id="createProposal" type="button">生成审核提案</button>
+    <div id="proposalReview" hidden></div>
+    <label for="analysisAsset">画面分析素材</label>
+    <select id="analysisAsset"><option value="">选择视频素材</option></select>
+    <button id="analyzeAsset" type="button">分析抽样帧并生成建议</button>
+    <button id="cancelAnalysis" type="button" disabled>取消分析</button>
+    <div id="jobStatus" role="status" class="eyebrow"></div>
+    <div id="analysisResult" class="agent-note" hidden></div>
+    <details>
+      <summary>功能组纯逻辑 PoC（不修改项目）</summary>
+      <div class="agent-note">以下是演示参数/算法，不代表已批准的时间单位、效果或混音契约，也不会写入 revision。</div>
+      <label for="speedTarget">目标时长秒数</label>
+      <input id="speedTarget" type="number" min="0.1" step="0.1" value="4">
+      <button id="runSpeed" type="button">计算常量变速</button>
+      <label for="colorBrightness">亮度指标（0–1 demo）</label>
+      <input id="colorBrightness" type="number" min="0" max="1" step="0.01" value="0.25">
+      <button id="runLook" type="button">生成解释建议</button>
+      <label for="musicVolume">BGM 音量（0–1 demo）</label>
+      <input id="musicVolume" type="number" min="0" max="1" step="0.01" value="0.8">
+      <button id="runMusic" type="button">校验淡入淡出参数</button>
+      <label for="keyframeTime">关键帧求值时间（opaque demo unit）</label>
+      <input id="keyframeTime" type="number" step="0.1" value="1">
+      <button id="runKeyframe" type="button">线性插值 PoC</button>
+      <label for="effectType">效果注册表 PoC（预览能力不代表可导出）</label>
+      <select id="effectType">
+        <option value="vignette">暗角（仅预览）</option>
+        <option value="grain">胶片颗粒（不支持）</option>
+        <option value="textFade">文字淡入（不支持）</option>
+        <option value="crossDissolve">交叉溶解（仅预览）</option>
+      </select>
+      <label for="effectAmount">参数值（0–1）</label>
+      <input id="effectAmount" type="number" min="0" max="1" step="0.05" value="0.5">
+      <label for="effectTime">效果求值时间（opaque demo unit）</label>
+      <input id="effectTime" type="number" step="0.5" value="0.5">
+      <button id="runEffect" type="button">求值效果栈并检查导出能力</button>
+      <pre id="prototypeResult" class="agent-note" aria-live="polite"></pre>
+    </details>
+  </div>
+</section>

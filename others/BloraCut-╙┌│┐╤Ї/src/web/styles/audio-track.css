@@ -1,0 +1,133 @@
+.bgm-editor {
+  margin: 8px 12px 0;
+  padding: 8px 10px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background: linear-gradient(135deg, #202a23d9, #151b17e8);
+  box-shadow: inset 0 1px 0 #ffffff12, 0 8px 24px #00000033;
+  backdrop-filter: blur(14px) saturate(1.1);
+  color: var(--muted);
+  font-size: 12px;
+}
+
+@supports not (backdrop-filter: blur(14px)) {
+  .bgm-editor {
+    background: #1a211c;
+  }
+}
+
+.bgm-editor summary {
+  cursor: pointer;
+  color: var(--text);
+  font-size: 12px;
+  letter-spacing: .04em;
+}
+
+.bgm-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  padding: 8px 0 4px;
+}
+
+.bgm-grid label,
+.bgm-original label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.bgm-grid input[type=number],
+.bgm-original input[type=number] {
+  width: 64px;
+}
+
+.bgm-grid input[type=range] {
+  width: 92px;
+}
+
+.bgm-check {
+  accent-color: var(--accent);
+}
+
+.bgm-waveform {
+  display: grid;
+  grid-template-columns: minmax(120px, 1fr) auto;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  padding: 4px 8px;
+  border: 1px solid #334039;
+  border-radius: 9px;
+  background: #0d120f99;
+}
+
+.bgm-waveform svg {
+  display: block;
+  width: 100%;
+  height: 40px;
+}
+
+.bgm-waveform path {
+  stroke: var(--accent);
+  stroke-width: 1.6;
+  stroke-linecap: round;
+  opacity: .85;
+}
+
+#bgmWaveformStatus {
+  max-width: 180px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.bgm-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  padding: 8px 0 2px;
+}
+
+.bgm-actions button {
+  padding: 5px 9px;
+  font-size: 12px;
+}
+
+.bgm-status {
+  min-height: 16px;
+  margin: 2px 0 6px;
+  font-size: 11px;
+  color: var(--muted);
+}
+
+.bgm-original {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px 14px;
+  margin: 0 0 4px;
+  padding: 6px 10px 8px;
+  border: 1px solid #303a32;
+  border-radius: 9px;
+}
+
+.bgm-original legend {
+  padding: 0 4px;
+  color: var(--muted);
+  font-size: 11px;
+}
+
+.bgm-original input[type=range] {
+  width: 110px;
+}
+
+.bgm-original button {
+  padding: 5px 9px;
+  font-size: 12px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .bgm-editor {
+    box-shadow: none;
+  }
+}

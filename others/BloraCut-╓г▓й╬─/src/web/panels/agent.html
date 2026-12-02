@@ -1,0 +1,50 @@
+<section class="panel agent" aria-labelledby="agentTitle">
+  <div class="panel-head"><h1 id="agentTitle">Agent 对话与提案</h1><span class="eyebrow">PoC 未完成</span></div>
+  <div class="agent-content">
+    <div class="agent-note">Blora Agent 尚未接入。这里运行的是确定性演示提案，不调用模型；只有你显式接受后才会更新 revision。</div>
+    <label for="prompt">演示修改请求</label>
+    <textarea class="agent-input" id="prompt" placeholder="例如：把这个片段缩短一些……"></textarea>
+    <button id="createProposal" type="button">生成审核提案</button>
+    <div id="proposalReview" hidden></div>
+    <label for="analysisAsset">画面分析素材</label>
+    <select id="analysisAsset"><option value="">选择视频素材</option></select>
+    <button id="analyzeAsset" type="button">分析抽样帧并生成建议</button>
+    <button id="cancelAnalysis" type="button" disabled>取消分析</button>
+    <div id="jobStatus" role="status" class="eyebrow"></div>
+    <div id="analysisResult" class="agent-note" hidden></div>
+    <details>
+      <summary>功能组纯逻辑 PoC（不修改项目）</summary>
+      <div class="agent-note">以下是演示参数/算法，不代表已批准的时间单位、效果或混音契约，也不会写入 revision。</div>
+      <label for="speedTarget">目标时长秒数</label>
+      <input id="speedTarget" type="number" min="0.1" step="0.1" value="4">
+      <button id="runSpeed" type="button">计算常量变速</button>
+      <label for="colorBrightness">亮度指标（0–1 demo）</label>
+      <input id="colorBrightness" type="number" min="0" max="1" step="0.01" value="0.25">
+      <button id="runLook" type="button">生成解释建议</button>
+      <label for="musicVolume">BGM 音量（0–1 demo）</label>
+      <input id="musicVolume" type="number" min="0" max="1" step="0.01" value="0.8">
+      <button id="runMusic" type="button">校验淡入淡出参数</button>
+      <label for="keyframeTime">关键帧求值时间（opaque demo unit）</label>
+      <input id="keyframeTime" type="number" step="0.1" value="1">
+      <button id="runKeyframe" type="button">线性插值 PoC</button>
+      <pre id="prototypeResult" class="agent-note" aria-live="polite"></pre>
+    </details>
+    <details>
+      <summary>高级特效注册表/面板 PoC（不修改项目）</summary>
+      <div class="agent-note">受控效果定义与关键帧求值原型。共享 renderer 尚未支持效果，所有效果都标记为不可导出；这里只返回纯函数结果，不写入 revision。</div>
+      <label for="effectType">效果类型</label>
+      <select id="effectType">
+        <option value="opacity">不透明度（可关键帧）</option>
+        <option value="gaussianBlur">高斯模糊</option>
+        <option value="transform2D">二维变换</option>
+        <option value="crossDissolve">交叉溶解（双输入转场）</option>
+      </select>
+      <label for="effectTime">效果求值时间（opaque demo unit）</label>
+      <input id="effectTime" type="number" step="0.1" value="0.5">
+      <button id="runEffectPanel" type="button">查看效果面板描述符</button>
+      <button id="runEffectEvaluation" type="button">求值关键帧参数</button>
+      <button id="migrateEffect" type="button">迁移 v0 效果实例</button>
+      <pre id="effectPrototypeResult" class="agent-note" aria-live="polite"></pre>
+    </details>
+  </div>
+</section>

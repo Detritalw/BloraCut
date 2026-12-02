@@ -1,0 +1,39 @@
+<section class="panel timeline" aria-labelledby="timelineTitle">
+  <div class="panel-head">
+    <h1 id="timelineTitle">时间线</h1>
+    <div><span class="eyebrow" id="revision">Revision —</span> <button id="undo" type="button" disabled aria-label="撤销">撤销</button> <button id="redo" type="button" disabled aria-label="重做">重做</button></div>
+  </div>
+  <details class="bgm-editor" open>
+    <summary>配乐音轨与实时试听</summary>
+    <div class="bgm-grid">
+      <label for="bgmAsset">音频素材<select id="bgmAsset"><option value="">选择音频素材</option></select></label>
+      <label>源入点秒<input id="bgmSourceIn" type="number" min="0" step="0.1" value="0"></label>
+      <label>源出点秒<input id="bgmSourceOut" type="number" min="0" step="0.1" value="10"></label>
+      <label>时间线起点秒<input id="bgmTimelineStart" type="number" min="0" step="0.1" value="0"></label>
+      <label>音量<input id="bgmVolume" type="range" min="0" max="1" step="0.01" value="0.6"></label>
+      <label>淡入秒数<input id="bgmFadeIn" type="number" min="0" step="0.1" value="1"></label>
+      <label>淡出秒数<input id="bgmFadeOut" type="number" min="0" step="0.1" value="1"></label>
+      <label class="bgm-check"><input id="bgmLoop" type="checkbox"> 循环片段</label>
+      <label>循环时长秒<input id="bgmLoopDuration" type="number" min="0.1" step="0.1" value="12" disabled></label>
+    </div>
+    <div class="bgm-waveform"><svg id="bgmWaveform" preserveAspectRatio="none" role="img" aria-label="配乐波形预览"></svg><span id="bgmWaveformStatus">选择已导入音频后显示波形。</span></div>
+    <div class="bgm-actions">
+      <button id="applyBgm" type="button">保存配乐到时间线</button>
+      <button id="startBgmAudition" type="button">同步试听</button>
+      <button id="stopBgmAudition" type="button">停止试听</button>
+      <button id="removeBgm" type="button">移除配乐</button>
+    </div>
+    <p id="bgmStatus" class="bgm-status" role="status">未配置配乐。</p>
+    <fieldset class="bgm-original">
+      <legend>视频原声</legend>
+      <label>原声音量<input id="originalAudioGain" type="range" min="0" max="1" step="0.01" value="1"></label>
+      <label class="bgm-check"><input id="originalAudioMuted" type="checkbox"> 静音原声</label>
+      <button id="applyOriginalAudio" type="button">应用原声设置</button>
+    </fieldset>
+    <audio id="bgmAudio" preload="none"></audio>
+  </details>
+  <div class="timeline-body">
+    <div class="ruler"><span>00:00</span><span>00:05</span><span>00:10</span><span>00:15</span><span>00:20</span><span>00:25</span></div>
+    <div id="tracks"><div id="timelinePlayhead" class="timeline-playhead"></div></div>
+  </div>
+</section>

@@ -1,0 +1,34 @@
+<section class="panel preview" aria-labelledby="previewTitle">
+  <div class="panel-head">
+    <h1 id="previewTitle">预览与编辑</h1>
+    <span id="previewState" class="eyebrow">选择时间线片段后可试听</span>
+    <span id="analysisStatus" class="eyebrow" role="status"></span>
+  </div>
+  <div class="canvas">
+    <div class="frame" id="previewFrame">
+      <video id="timelineVideo" controls playsinline preload="metadata" aria-label="时间线预览播放器"></video>
+      <div id="previewPlaceholder"><strong>预览画布</strong>时间线试听仅支持连续、单视频轨、1× 无效果片段。</div>
+    </div>
+  </div>
+  <div class="transport">
+    <button id="timelinePlay" type="button" disabled aria-label="播放时间线">▶ 播放</button>
+    <button id="timelinePause" type="button" disabled aria-label="暂停时间线">暂停</button>
+    <span id="playhead">00:00.0</span>
+    <input id="playheadSeek" type="range" min="0" max="0" step="0.05" value="0" aria-label="时间线播放头" disabled>
+    <span class="spacer"></span>
+    <button id="resetPreview" type="button">重置预览</button>
+    <button id="addVideoTrack" type="button">＋视频轨</button>
+    <button id="addAudioTrack" type="button">＋音频轨</button>
+  </div>
+  <div class="preview-drafts">
+    <details>
+      <summary>临时调色试听（不保存/不导出）</summary>
+      <label>亮度<input id="previewBrightness" type="range" min="0.5" max="1.5" step="0.01" value="1"></label>
+      <label>对比度<input id="previewContrast" type="range" min="0.5" max="1.5" step="0.01" value="1"></label>
+      <label>饱和度<input id="previewSaturation" type="range" min="0" max="2" step="0.01" value="1"></label>
+      <button id="applyPreviewColor" type="button">应用到浏览器预览</button>
+      <button id="resetPreviewColor" type="button">重置滤镜</button>
+      <p>浏览器 CSS 近似效果，只影响当前预览；不属于正式 Effect 或导出结果。</p>
+    </details>
+    </div>
+</section>

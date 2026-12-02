@@ -1,0 +1,63 @@
+<section class="panel preview" aria-labelledby="previewTitle">
+  <div class="panel-head">
+    <h1 id="previewTitle">预览与编辑</h1>
+    <span id="previewState" class="eyebrow">选择时间线片段后可试听</span>
+    <span id="analysisStatus" class="eyebrow" role="status"></span>
+  </div>
+  <div class="canvas">
+    <div class="frame" id="previewFrame">
+      <video id="timelineVideo" controls playsinline preload="metadata" aria-label="时间线预览播放器"></video>
+      <div id="previewPlaceholder"><strong>预览画布</strong>时间线试听支持连续、单视频轨、常量倍率与基础调色片段。</div>
+    </div>
+  </div>
+  <div class="transport">
+    <button id="timelinePlay" type="button" disabled aria-label="播放时间线">▶ 播放</button>
+    <button id="timelinePause" type="button" disabled aria-label="暂停时间线">暂停</button>
+    <span id="playhead">00:00.0</span>
+    <input id="playheadSeek" type="range" min="0" max="0" step="0.05" value="0" aria-label="时间线播放头" disabled>
+    <span class="spacer"></span>
+    <button id="resetPreview" type="button">重置预览</button>
+    <button id="addVideoTrack" type="button">＋视频轨</button>
+    <button id="addAudioTrack" type="button">＋音频轨</button>
+  </div>
+  <div class="preview-drafts">
+    <details class="clip-settings">
+      <summary>片段变速与基础调色（保存到项目）</summary>
+      <label for="clipInspectorTarget">所选片段</label>
+      <select id="clipInspectorTarget"><option value="">选择时间线片段</option></select>
+      <p id="clipInspectorSummary" class="eyebrow">点击时间线片段或在此选择。</p>
+      <fieldset>
+        <legend>常量速度</legend>
+        <label>倍率 <input id="clipSpeed" type="range" min="0.25" max="4" step="0.05" value="1"><output id="clipSpeedValue" for="clipSpeed">1.00×</output></label>
+        <button id="applyClipSpeed" type="button">应用速度</button>
+        <button id="resetClipSpeed" type="button">恢复 1×</button>
+      </fieldset>
+      <fieldset>
+        <legend>基础调色</legend>
+        <label>亮度 <input id="clipBrightness" type="range" min="-1" max="1" step="0.01" value="0"><output id="clipBrightnessValue" for="clipBrightness">0.00</output></label>
+        <label>对比度 <input id="clipContrast" type="range" min="-1" max="1" step="0.01" value="0"><output id="clipContrastValue" for="clipContrast">0.00</output></label>
+        <label>饱和度 <input id="clipSaturation" type="range" min="-1" max="1" step="0.01" value="0"><output id="clipSaturationValue" for="clipSaturation">0.00</output></label>
+        <label>色温 <input id="clipTemperature" type="range" min="-1" max="1" step="0.01" value="0"><output id="clipTemperatureValue" for="clipTemperature">0.00</output></label>
+        <label>轻锐化 <input id="clipSharpen" type="range" min="0" max="1" step="0.01" value="0"><output id="clipSharpenValue" for="clipSharpen">0.00</output></label>
+        <button id="applyClipColor" type="button">应用调色</button>
+        <button id="resetClipColor" type="button">重置调色</button>
+      </fieldset>
+      <p>浏览器预览为 CSS 近似；保存的是结构化 Clip/Effect 参数，不含命令或媒体路径。导出暂不支持变速/调色。</p>
+    </details>
+    <details>
+      <summary>BGM 同步试听（临时，不保存/不混音导出）</summary>
+      <label for="bgmAsset">已导入音频</label>
+      <select id="bgmAsset"><option value="">选择音频素材</option></select>
+      <label>源入点秒<input id="bgmSourceIn" type="number" min="0" step="0.1" value="0"></label>
+      <label>源出点秒<input id="bgmSourceOut" type="number" min="0.1" step="0.1" value="10"></label>
+      <label>时间线起点秒<input id="bgmTimelineStart" type="number" min="0" step="0.1" value="0"></label>
+      <label>音量<input id="bgmVolume" type="range" min="0" max="1" step="0.01" value="0.6"></label>
+      <label>淡入秒数<input id="bgmFadeIn" type="number" min="0" step="0.1" value="1"></label>
+      <label>淡出秒数<input id="bgmFadeOut" type="number" min="0" step="0.1" value="1"></label>
+      <button id="startBgm" type="button">开始同步试听</button>
+      <button id="stopBgm" type="button">停止试听</button>
+      <audio id="bgmAudio" preload="none"></audio>
+      <p>使用浏览器独立音频元素跟随时间线近似同步；不代表采样级同步或正式混音。</p>
+    </details>
+  </div>
+</section>

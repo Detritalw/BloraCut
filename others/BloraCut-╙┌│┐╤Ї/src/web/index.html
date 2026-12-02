@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#111513"><title>BloraCut 工作台</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='8' fill='%231d241f'/%3E%3Cpath d='M9 8h9a5 5 0 0 1 0 10H9zm0 10h10a5 5 0 0 1 0 10H9z' fill='%239ad7b1'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="/styles.css">
+<link rel="stylesheet" href="/features/export.css">
+</head>
+<body>
+<header class="topbar">
+<div class="brand">BloraCut</div>
+<button id="projectPicker" type="button" aria-label="选择项目">选择项目</button>
+<div class="project-name" id="projectName">未打开项目</div>
+<div class="spacer"></div>
+<nav class="sheet-nav" aria-label="工作区面板"><button type="button" data-panel="assets">素材</button><button type="button" data-panel="agent">Agent</button></nav>
+<span class="status" id="saveStatus" role="status">就绪</span>
+<button id="resetLayout" type="button" title="恢复默认面板尺寸与折叠状态">重置布局</button>
+<button id="openExport" type="button">导出</button>
+<button id="newProject" type="button">新建</button>
+</header>
+<main class="shell" id="shell">
+{{ASSETS_PANEL}}
+{{PREVIEW_PANEL}}
+{{AGENT_PANEL}}
+{{TIMELINE_PANEL}}
+</main>
+<div id="assetHandle" class="resize-handle resize-horizontal" role="separator" aria-label="调整素材栏宽度" aria-orientation="vertical" tabindex="0" style="left:260px"></div>
+<div id="timelineHandle" class="resize-handle resize-timeline" role="separator" aria-label="调整时间线高度" aria-orientation="horizontal" tabindex="0" style="bottom:240px"></div>
+<p class="error" id="errorMessage" role="alert" style="position:fixed;left:12px;bottom:2px"></p>
+{{EXPORT_PANEL}}
+<script type="module" src="/app.js"></script>
+</body>
+</html>
